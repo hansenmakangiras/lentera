@@ -26,6 +26,31 @@ final class TarunaSchedulePage extends Page
 
     protected string $view = 'filament.taruna.pages.taruna-schedule-page';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $taruna = auth()->user();
+
+        if (! $taruna instanceof User) {
+            return null;
+        }
+
+        $cohortIds = $taruna->enrolledCohorts()
+            ->wherePivotIn('status', ['aktif', 'active'])
+            ->pluck('cohorts.id');
+
+        $upcomingCount = TrainingSchedule::query()
+            ->whereIn('cohort_id', $cohortIds)
+            ->where('waktu_selesai', '>=', now())
+            ->count();
+
+        return $upcomingCount > 0 ? (string) $upcomingCount : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'info';
+    }
+
     /**
      * @return Collection<int, TrainingSchedule>
      */

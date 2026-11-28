@@ -29,6 +29,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use UnitEnum;
@@ -58,10 +59,13 @@ final class CourseLearningPage extends Page
 {
     use WithFileUploads;
 
+    #[Url]
     public ?int $selectedCohortId = null;
 
+    #[Url]
     public ?int $selectedCourseId = null;
 
+    #[Url]
     public ?int $selectedSubTopicId = null;
 
     public bool $isTakingFinalExam = false;
@@ -112,6 +116,36 @@ final class CourseLearningPage extends Page
 
     protected string $view = 'filament.taruna.pages.course-learning-page';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $taruna = auth()->user();
+
+        if (! $taruna instanceof User) {
+            return null;
+        }
+
+        $cohort = $taruna->enrolledCohorts()
+            ->wherePivotIn('status', ['aktif', 'active'])
+            ->where('cohorts.status', '!=', CohortStatus::Dibatalkan->value)
+            ->orderByDesc('cohort_user.id')
+            ->first();
+
+        if ($cohort === null) {
+            return null;
+        }
+
+        $count = Course::query()
+            ->where('training_program_id', $cohort->training_program_id)
+            ->count();
+
+        return $count > 0 ? "{$count} Modul" : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'primary';
+    }
+
     public function mount(SubTopicUnlockService $unlockService): void
     {
         $taruna = auth()->user();
@@ -124,7 +158,20 @@ final class CourseLearningPage extends Page
 
         if ($cohort !== null) {
             $this->selectedCohortId = $cohort->id;
-            $this->initializeFirstCourseAndSubTopic($cohort, $taruna, $unlockService);
+
+            $selectedCourse = null;
+            if ($this->selectedCourseId !== null) {
+                $selectedCourse = Course::query()
+                    ->where('training_program_id', $cohort->training_program_id)
+                    ->find($this->selectedCourseId);
+            }
+
+            if ($selectedCourse !== null) {
+                $this->selectedCourseId = $selectedCourse->id;
+                $this->selectDefaultSubTopic($cohort, $selectedCourse, $taruna, $unlockService);
+            } else {
+                $this->initializeFirstCourseAndSubTopic($cohort, $taruna, $unlockService);
+            }
         }
     }
 
@@ -848,6 +895,20 @@ final class CourseLearningPage extends Page
     private function selectDefaultSubTopic(Cohort $cohort, Course $course, User $taruna, SubTopicUnlockService $unlockService): void
     {
         $statuses = $unlockService->getCourseSubTopicStatuses($cohort, $course, $taruna);
+
+        if ($this->selectedSubTopicId !== null) {
+            $requested = $statuses->first(fn (array $item): bool => $item['sub_topic']->id === $this->selectedSubTopicId && $item['is_accessible']);
+            if ($requested !== null) {
+                /** @var SubTopic $subTopic */
+                $subTopic = $requested['sub_topic'];
+                $this->selectedSubTopicId = $subTopic->id;
+                $this->recordSubTopicOpened($cohort, $subTopic, $taruna);
+                $this->quizStartedAt = CarbonImmutable::now('Asia/Makassar')->toIso8601String();
+
+                return;
+            }
+        }
+
         $firstAccessible = $statuses->firstWhere('is_accessible', true);
 
         if ($firstAccessible !== null) {

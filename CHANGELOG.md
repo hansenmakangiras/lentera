@@ -14,7 +14,10 @@ Format penulisan berpedoman pada [Keep a Changelog](https://keepachangelog.com/i
 - **Widget Dashboard Admin Panel**: Penambahan widget KPI ringkasan statistik diklat (*AdminStatsOverviewWidget*), sesi Kalender Diklat hari ini (*AdminTodaySchedulesWidget*), dan daftar angkatan aktif dengan tautan rekap nilai (*AdminActiveCohortsWidget*).
 - **Widget Dashboard Dosen Panel**: Penambahan widget ringkasan antrean penilaian & mengajar (*DosenStatsOverviewWidget*), jadwal sesi mengajar & simulator mendatang (*DosenUpcomingScheduleWidget*), serta antrean penilaian tugas praktik taruna (*DosenPendingGradingsWidget*).
 - **Badge Navigasi Real-Time**: Penambahan badge kuantitatif interaktif pada menu navigasi `Angkatan Diklat` (Admin), `Penilaian Praktik Mandiri` (Dosen), `Penilaian Kuis & Esai` (Dosen), dan `Penilaian Ujian Akhir` (Dosen).
-- **Tema Desain Maritime Modernism**: Penyelarasan tema visual laut khas Poltekpel Barombong pada berkas CSS Admin dan Dosen panel (`admin/theme.css` dan `dosen/theme.css`) dengan aksen emas STCW `#c59b27` dan navy `#071426`.
+- **Widget Dashboard Taruna Panel**: Penambahan widget ringkasan capaian diklat taruna (*TarunaStatsOverviewWidget*), jadwal sesi pembelajaran & simulator terdekat (*TarunaNextScheduleWidget*), serta daftar silabus mata diklat aktif dengan aksi langsung menuju ruang belajar (*TarunaActiveCoursesWidget*).
+- **Badge Navigasi Panel Taruna**: Indikator real-time jumlah modul mata diklat aktif, sesi jadwal mendatang, dan total nilai evaluasi pada menu navigasi horizontal Taruna.
+- **Navigasi Langsung Ruang Belajar**: Dukungan atribut `#[Url]` pada `CourseLearningPage` dan integrasi tombol pintas "Buka Modul" langsung dari tabel kalender diklat, kartu transkrip nilai, dan dasbor taruna.
+- **Tema Desain Maritime Modernism**: Penyelarasan tema visual laut khas Poltekpel Barombong pada berkas CSS Admin, Dosen, dan Taruna panel (`admin/theme.css`, `dosen/theme.css`, `taruna/theme.css`) dengan kontras tinggi gradien navy `#134074`, aksen emas STCW `#ffc665`, dan keseragaman warna header tabel.
 
 ### Diperbaiki (Fixed)
 - **Kepatuhan Praktik STCW**: Penegakan validasi kelulusan praktik wajib (*mandatory practical competencies*) pada `GradingService::recalculateCourseGrade`, mencegah taruna lulus mata pelajaran tanpa menyelesaikan seluruh praktik simulator/lapangan wajib.

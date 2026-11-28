@@ -76,6 +76,69 @@
     background-color: #13243a;
 }
 
+/* High-Contrast Top Navigation Active & Hover Items */
+.fi-topbar-item.fi-active > .fi-topbar-item-btn,
+.fi-topbar-item-active > a,
+.fi-topbar-item-active > button {
+    background: linear-gradient(135deg, #134074 0%, #1e528f 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 10px -1px rgba(19, 64, 116, 0.4);
+    border-radius: 0.5rem;
+}
+
+.fi-topbar-item.fi-active > .fi-topbar-item-btn *,
+.fi-topbar-item-active > a *,
+.fi-topbar-item-active > button * {
+    color: #ffffff !important;
+}
+
+.fi-topbar-item.fi-active > .fi-topbar-item-btn .fi-icon,
+.fi-topbar-item.fi-active > .fi-topbar-item-btn .fi-topbar-item-icon,
+.fi-topbar-item-active > a .fi-topbar-item-icon,
+.fi-topbar-item-active > button .fi-topbar-item-icon {
+    color: #ffc665 !important;
+}
+
+.dark .fi-topbar-item.fi-active > .fi-topbar-item-btn,
+.dark .fi-topbar-item-active > a,
+.dark .fi-topbar-item-active > button {
+    background: linear-gradient(135deg, #184478 0%, #205c9e 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 12px -1px rgba(0, 0, 0, 0.6);
+}
+
+.dark .fi-topbar-item.fi-active > .fi-topbar-item-btn .fi-icon,
+.dark .fi-topbar-item.fi-active > .fi-topbar-item-btn .fi-topbar-item-icon,
+.dark .fi-topbar-item-active > a .fi-topbar-item-icon,
+.dark .fi-topbar-item-active > button .fi-topbar-item-icon {
+    color: #ffd27d !important;
+}
+
+.fi-topbar-item:not(.fi-active) > .fi-topbar-item-btn:hover {
+    background-color: #f1f5f9;
+}
+
+.dark .fi-topbar-item:not(.fi-active) > .fi-topbar-item-btn:hover {
+    background-color: #13243a;
+}
+
+/* Dropdown active item in topbar dropdown lists */
+.fi-dropdown-list-item.fi-active,
+.fi-dropdown-list-item[aria-current="page"] {
+    background: linear-gradient(135deg, #134074 0%, #1e528f 100%) !important;
+    color: #ffffff !important;
+}
+
+.fi-dropdown-list-item.fi-active *,
+.fi-dropdown-list-item[aria-current="page"] * {
+    color: #ffffff !important;
+}
+
+.fi-dropdown-list-item.fi-active .fi-icon,
+.fi-dropdown-list-item[aria-current="page"] .fi-icon {
+    color: #ffc665 !important;
+}
+
 /* Card & Section Container Styling */
 .fi-section,
 .fi-wi-stats-overview-stat,

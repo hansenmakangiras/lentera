@@ -32,17 +32,18 @@
                         <th class="px-4 py-3.5">Fasilitas / Lab</th>
                         <th class="px-4 py-3.5">Dosen Pengampu</th>
                         <th class="px-4 py-3.5 text-center">Status Pembukaan</th>
+                        <th class="px-4 py-3.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E5EEFF] dark:divide-[#1E3555]/50 text-[#0B1C30] dark:text-[#D6E3FC]">
                     @forelse ($this->schedules as $schedule)
                         <tr class="hover:bg-[#EFF4FF]/60 dark:hover:bg-[#0E223D] transition-colors">
                             <td class="px-4 py-3 font-semibold text-xs whitespace-nowrap">
-                                {{ \Carbon\CarbonImmutable::parse($schedule->start_time)->setTimezone('Asia/Makassar')->translatedFormat('l, d F Y') }}
+                                {{ \Carbon\CarbonImmutable::parse($schedule->waktu_mulai)->setTimezone('Asia/Makassar')->translatedFormat('l, d F Y') }}
                             </td>
                             <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-[#44474E] dark:text-[#94B8E8]">
-                                {{ \Carbon\CarbonImmutable::parse($schedule->start_time)->setTimezone('Asia/Makassar')->format('H:i') }} -
-                                {{ \Carbon\CarbonImmutable::parse($schedule->end_time)->setTimezone('Asia/Makassar')->format('H:i') }} WITA
+                                {{ \Carbon\CarbonImmutable::parse($schedule->waktu_mulai)->setTimezone('Asia/Makassar')->format('H:i') }} -
+                                {{ \Carbon\CarbonImmutable::parse($schedule->waktu_selesai)->setTimezone('Asia/Makassar')->format('H:i') }} WITA
                             </td>
                             <td class="px-4 py-3 text-xs">
                                 <div class="font-bold text-[#001026] dark:text-white">
@@ -79,10 +80,25 @@
                                     </span>
                                 @endif
                             </td>
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                @if ($schedule->cohort_id && $schedule->course_id)
+                                    <a
+                                        href="{{ \App\Filament\Taruna\Pages\CourseLearningPage::getUrl(['selectedCohortId' => $schedule->cohort_id, 'selectedCourseId' => $schedule->course_id], panel: 'taruna') }}"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#134074] hover:bg-[#1e528f] text-white dark:bg-[#FFC665] dark:text-[#001026] dark:hover:bg-[#FFC665]/90 transition-colors shadow-xs"
+                                    >
+                                        <span>Buka Modul</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                        </svg>
+                                    </a>
+                                @else
+                                    <span class="text-xs text-[#94a3b8]">-</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-[#44474E] dark:text-[#94B8E8]">
+                            <td colspan="8" class="px-4 py-8 text-center text-[#44474E] dark:text-[#94B8E8]">
                                 Belum ada jadwal yang terdaftar untuk angkatan Anda.
                             </td>
                         </tr>

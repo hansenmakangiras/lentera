@@ -102,6 +102,14 @@
                                     <span>Cetak Logbook Angkatan A4</span>
                                 </a>
                             @endif
+                            @if ($grade->cohort !== null && $grade->course !== null)
+                                <a
+                                    href="{{ \App\Filament\Taruna\Pages\CourseLearningPage::getUrl(['selectedCohortId' => $grade->cohort_id, 'selectedCourseId' => $grade->course_id], panel: 'taruna') }}"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#EFF4FF] hover:bg-[#DCE9FF] text-[#134074] dark:bg-[#071426] dark:text-[#FFC665] dark:border dark:border-[#1E3555] transition-colors"
+                                >
+                                    <span>Buka Modul Belajar</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>

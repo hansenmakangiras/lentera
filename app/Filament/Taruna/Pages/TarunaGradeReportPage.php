@@ -26,6 +26,26 @@ final class TarunaGradeReportPage extends Page
 
     protected string $view = 'filament.taruna.pages.taruna-grade-report-page';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $taruna = auth()->user();
+
+        if (! $taruna instanceof User) {
+            return null;
+        }
+
+        $count = CourseGrade::query()
+            ->where('user_id', $taruna->id)
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'gray';
+    }
+
     /**
      * @return Collection<int, CourseGrade>
      */
