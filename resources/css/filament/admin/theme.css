@@ -24,9 +24,10 @@
     background-color: rgba(11, 26, 46, 0.96);
 }
 
+/* Polished Clean Sidebar */
 .fi-sidebar {
-    background-color: #eff4ff;
-    border-right: 1px solid #dce9ff;
+    background-color: #ffffff;
+    border-right: 1px solid #e2e8f0;
 }
 
 .dark .fi-sidebar {
@@ -34,18 +35,48 @@
     border-right: 1px solid #1e3555;
 }
 
+/* High-Contrast Maritime Navy Active Sidebar Item */
 .fi-sidebar-item-active > a,
 .fi-sidebar-item-active > button {
-    background-color: #dce9ff;
-    border-left: 3px solid #c59b27;
+    background: linear-gradient(135deg, #134074 0%, #1e528f 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px -2px rgba(19, 64, 116, 0.35);
+    border-radius: 0.5rem;
+}
+
+.fi-sidebar-item-active > a *,
+.fi-sidebar-item-active > button * {
+    color: #ffffff !important;
+}
+
+.fi-sidebar-item-active > a .fi-sidebar-item-icon,
+.fi-sidebar-item-active > button .fi-sidebar-item-icon {
+    color: #ffc665 !important;
 }
 
 .dark .fi-sidebar-item-active > a,
 .dark .fi-sidebar-item-active > button {
-    background-color: #132032;
-    border-left: 3px solid #ffc665;
+    background: linear-gradient(135deg, #184478 0%, #205c9e 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6);
 }
 
+.dark .fi-sidebar-item-active > a .fi-sidebar-item-icon,
+.dark .fi-sidebar-item-active > button .fi-sidebar-item-icon {
+    color: #ffd27d !important;
+}
+
+.fi-sidebar-item:not(.fi-sidebar-item-active) > a:hover,
+.fi-sidebar-item:not(.fi-sidebar-item-active) > button:hover {
+    background-color: #f1f5f9;
+}
+
+.dark .fi-sidebar-item:not(.fi-sidebar-item-active) > a:hover,
+.dark .fi-sidebar-item:not(.fi-sidebar-item-active) > button:hover {
+    background-color: #13243a;
+}
+
+/* Card & Section Container Styling */
 .fi-section,
 .fi-wi-stats-overview-stat,
 .fi-ta-ctn {
@@ -62,15 +93,40 @@
     box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.35);
 }
 
-.fi-ta-header-cell {
-    background-color: #eff4ff;
+/* Completely Uniform Table Header across all columns including actions */
+.fi-ta-table thead,
+.fi-ta-table thead tr,
+.fi-ta-table thead th,
+.fi-ta-header-cell,
+.fi-ta-actions-header-cell,
+.fi-ta-selection-cell {
+    background-color: #f1f5f9 !important;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dark .fi-ta-table thead,
+.dark .fi-ta-table thead tr,
+.dark .fi-ta-table thead th,
+.dark .fi-ta-header-cell,
+.dark .fi-ta-actions-header-cell,
+.dark .fi-ta-selection-cell {
+    background-color: #06111f !important;
+    border-bottom: 1px solid #1e3555;
+}
+
+.fi-ta-header-cell,
+.fi-ta-header-cell button,
+.fi-ta-header-cell span {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     font-size: 0.72rem;
+    font-weight: 600;
+    color: #475569;
 }
 
-.dark .fi-ta-header-cell {
-    background-color: #030c18;
+.dark .fi-ta-header-cell,
+.dark .fi-ta-header-cell button,
+.dark .fi-ta-header-cell span {
     color: #94b8e8;
 }
 
