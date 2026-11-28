@@ -30,6 +30,18 @@ final class PracticeGradingResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationBadge(): ?string
+    {
+        $count = self::getEloquentQuery()->whereNull('is_passed')->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'warning';
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with(['taruna', 'cohort.trainingProgram', 'subTopic.topic.course', 'grader']);

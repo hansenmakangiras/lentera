@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Cohorts;
 
+use App\Enums\CohortStatus;
 use App\Filament\Resources\Cohorts\Pages\CreateCohort;
 use App\Filament\Resources\Cohorts\Pages\EditCohort;
 use App\Filament\Resources\Cohorts\Pages\ListCohorts;
@@ -32,6 +33,18 @@ final class CohortResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Cohort::query()->where('status', CohortStatus::Berjalan)->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'success';
+    }
 
     public static function form(Schema $schema): Schema
     {

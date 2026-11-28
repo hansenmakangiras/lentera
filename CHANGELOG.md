@@ -11,6 +11,10 @@ Format penulisan berpedoman pada [Keep a Changelog](https://keepachangelog.com/i
 - Halaman pengelolaan konten statis landing page pada kelompok navigasi Admin Panel (*Pengaturan Sistem* -> *Kelola Landing Page*).
 - Konfigurasi database dinamis untuk seluruh bagian halaman depan (`GET /`): Header, Hero Banner, Simulator Cards, Alur Sertifikasi STCW, Kontak Kampus, dan Footer.
 - Workflow GitHub Actions untuk CI (`composer review`), changelog otomatis, dan pembuatan rilis GitHub.
+- **Widget Dashboard Admin Panel**: Penambahan widget KPI ringkasan statistik diklat (*AdminStatsOverviewWidget*), sesi Kalender Diklat hari ini (*AdminTodaySchedulesWidget*), dan daftar angkatan aktif dengan tautan rekap nilai (*AdminActiveCohortsWidget*).
+- **Widget Dashboard Dosen Panel**: Penambahan widget ringkasan antrean penilaian & mengajar (*DosenStatsOverviewWidget*), jadwal sesi mengajar & simulator mendatang (*DosenUpcomingScheduleWidget*), serta antrean penilaian tugas praktik taruna (*DosenPendingGradingsWidget*).
+- **Badge Navigasi Real-Time**: Penambahan badge kuantitatif interaktif pada menu navigasi `Angkatan Diklat` (Admin), `Penilaian Praktik Mandiri` (Dosen), `Penilaian Kuis & Esai` (Dosen), dan `Penilaian Ujian Akhir` (Dosen).
+- **Tema Desain Maritime Modernism**: Penyelarasan tema visual laut khas Poltekpel Barombong pada berkas CSS Admin dan Dosen panel (`admin/theme.css` dan `dosen/theme.css`) dengan aksen emas STCW `#c59b27` dan navy `#071426`.
 
 ### Diperbaiki (Fixed)
 - **Kepatuhan Praktik STCW**: Penegakan validasi kelulusan praktik wajib (*mandatory practical competencies*) pada `GradingService::recalculateCourseGrade`, mencegah taruna lulus mata pelajaran tanpa menyelesaikan seluruh praktik simulator/lapangan wajib.

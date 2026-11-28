@@ -3,3 +3,78 @@
 
 @source '../../../../app/Filament/Dosen/**/*';
 @source '../../../../resources/views/filament/dosen/**/*';
+
+/* LENTERA Maritime Modernism Theme - Dosen Panel */
+.fi-body {
+    background-color: #f8f9ff;
+}
+
+.dark .fi-body {
+    background-color: #071426;
+}
+
+.fi-topbar {
+    border-bottom: 1px solid #dce9ff;
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+}
+
+.dark .fi-topbar {
+    border-bottom: 1px solid #1e3555;
+    background-color: rgba(11, 26, 46, 0.96);
+}
+
+.fi-sidebar {
+    background-color: #eff4ff;
+    border-right: 1px solid #dce9ff;
+}
+
+.dark .fi-sidebar {
+    background-color: #0b1a2e;
+    border-right: 1px solid #1e3555;
+}
+
+.fi-sidebar-item-active > a,
+.fi-sidebar-item-active > button {
+    background-color: #dce9ff;
+    border-left: 3px solid #c59b27;
+}
+
+.dark .fi-sidebar-item-active > a,
+.dark .fi-sidebar-item-active > button {
+    background-color: #132032;
+    border-left: 3px solid #ffc665;
+}
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn {
+    border-radius: 0.75rem;
+    border-color: #dce9ff;
+    box-shadow: 0 4px 20px -2px rgba(11, 37, 69, 0.05);
+}
+
+.dark .fi-section,
+.dark .fi-wi-stats-overview-stat,
+.dark .fi-ta-ctn {
+    background-color: #0b1a2e;
+    border-color: #1e3555;
+    box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.35);
+}
+
+.fi-ta-header-cell {
+    background-color: #eff4ff;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.72rem;
+}
+
+.dark .fi-ta-header-cell {
+    background-color: #030c18;
+    color: #94b8e8;
+}
+
+.fi-ta-cell,
+.fi-wi-stats-overview-stat-value {
+    font-variant-numeric: tabular-nums;
+}
