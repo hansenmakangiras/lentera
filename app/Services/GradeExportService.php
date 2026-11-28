@@ -54,6 +54,10 @@ final class GradeExportService
         ]));
 
         foreach ($grades as $grade) {
+            $formattedCalculatedAt = $grade->calculated_at !== null
+                ? $grade->calculated_at->timezone('Asia/Makassar')->format('d/m/Y H:i').' WITA'
+                : '-';
+
             $writer->addRow(Row::fromValues([
                 $grade->cohort?->trainingProgram->code ?? '-',
                 $grade->cohort->name ?? '-',
@@ -62,12 +66,12 @@ final class GradeExportService
                 $grade->taruna->identity_number ?? '-',
                 $grade->taruna->name ?? '-',
                 $grade->taruna->email ?? '-',
-                (float) $grade->teori_kuis_score,
-                (float) $grade->praktik_score,
-                (float) $grade->ujian_akhir_score,
-                (float) $grade->final_score,
+                (float) ($grade->teori_kuis_score ?? 0),
+                (float) ($grade->praktik_score ?? 0),
+                (float) ($grade->ujian_akhir_score ?? 0),
+                (float) ($grade->final_score ?? 0),
                 $grade->is_passed ? 'LULUS' : 'BELUM LULUS',
-                $grade->calculated_at?->timezone('Asia/Makassar')->format('d/m/Y H:i').' WITA',
+                $formattedCalculatedAt,
             ]));
         }
 

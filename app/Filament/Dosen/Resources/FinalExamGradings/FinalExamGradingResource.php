@@ -36,7 +36,10 @@ final class FinalExamGradingResource extends Resource
         $user = auth()->user();
 
         if ($user instanceof User && ! $user->hasRole(UserRole::Superadmin->value)) {
-            $query->whereHas('finalExam.course.lecturers', fn (Builder $query): Builder => $query->where('users.id', $user->id));
+            $query->where(function (Builder $query) use ($user): void {
+                $query->whereHas('finalExam.course.lecturers', fn (Builder $q): Builder => $q->where('users.id', $user->id))
+                    ->orWhereHas('cohort.schedules', fn (Builder $q): Builder => $q->where('dosen_id', $user->id));
+            });
         }
 
         return $query;

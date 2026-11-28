@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Dosen\Resources\PracticeGradings\Tables;
 
 use App\Models\PracticeSubmission;
+use App\Models\QuizAttempt;
 use App\Models\SubTopicProgress;
 use App\Services\GradingService;
 use Carbon\CarbonImmutable;
@@ -126,16 +127,32 @@ final class PracticeGradingsTable
 
                         if ($record->taruna !== null && $record->subTopic !== null) {
                             if ($isPassed) {
-                                SubTopicProgress::query()->updateOrCreate(
-                                    [
-                                        'user_id' => $record->taruna->id,
-                                        'sub_topic_id' => $record->subTopic->id,
-                                        'cohort_id' => $record->cohort_id,
-                                    ],
-                                    [
-                                        'completed_at' => CarbonImmutable::now('Asia/Makassar'),
-                                    ]
-                                );
+                                $subTopic = $record->subTopic;
+                                $subTopic->loadMissing('quiz');
+                                $hasPublishedQuiz = $subTopic->quiz !== null && (bool) $subTopic->quiz->is_published;
+
+                                $quizPassed = true;
+                                if ($hasPublishedQuiz) {
+                                    $quizPassed = QuizAttempt::query()
+                                        ->where('cohort_id', $record->cohort_id)
+                                        ->where('user_id', $record->taruna->id)
+                                        ->where('quiz_id', $subTopic->quiz->id)
+                                        ->where('is_passed', true)
+                                        ->exists();
+                                }
+
+                                if ($quizPassed) {
+                                    SubTopicProgress::query()->updateOrCreate(
+                                        [
+                                            'user_id' => $record->taruna->id,
+                                            'sub_topic_id' => $record->subTopic->id,
+                                            'cohort_id' => $record->cohort_id,
+                                        ],
+                                        [
+                                            'completed_at' => CarbonImmutable::now('Asia/Makassar'),
+                                        ]
+                                    );
+                                }
                             } else {
                                 SubTopicProgress::query()
                                     ->where('user_id', $record->taruna->id)

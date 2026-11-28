@@ -312,6 +312,17 @@ test('schedule conflict service detects cohort overlap, sunday, holiday, and ina
     expect($holidayAndInactive['has_conflict'])->toBeTrue()
         ->and(implode(' ', $holidayAndInactive['messages']))->toContain('Hari Natal')
         ->and(implode(' ', $holidayAndInactive['messages']))->toContain('nonaktif');
+
+    // Invalid time range: end <= start
+    $reversedTime = $conflictService->checkConflict(
+        CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Makassar'),
+        CarbonImmutable::parse('2026-12-07 08:00:00', 'Asia/Makassar'),
+        $this->facility->id,
+        $this->dosen->id,
+    );
+
+    expect($reversedTime['has_conflict'])->toBeTrue()
+        ->and(implode(' ', $reversedTime['messages']))->toContain('Waktu selesai harus lebih besar');
 });
 
 test('it preserves distinct teori and praktik schedules for the same subtopic upon batch confirmation', function () {

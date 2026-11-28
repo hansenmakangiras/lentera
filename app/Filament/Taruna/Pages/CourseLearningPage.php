@@ -480,6 +480,8 @@ final class CourseLearningPage extends Page
         ]);
 
         $path = $this->practiceFile->store('practices/taruna_'.$taruna->id, 'local');
+        $schedule = $statusInfo['practice_schedule'] ?? $statusInfo['schedule'];
+        $scheduleId = $schedule?->id;
 
         PracticeSubmission::query()->updateOrCreate(
             [
@@ -488,6 +490,7 @@ final class CourseLearningPage extends Page
                 'user_id' => $taruna->id,
             ],
             [
+                'training_schedule_id' => $scheduleId,
                 'file_path' => $path,
                 'original_filename' => $this->practiceFile->getClientOriginalName(),
                 'submitted_at' => CarbonImmutable::now('Asia/Makassar'),
@@ -649,6 +652,26 @@ final class CourseLearningPage extends Page
         $this->quizStartedAt = null;
 
         if ($gradedAttempt->is_passed) {
+            $practicePassed = ! $subTopic->has_mandatory_practice || PracticeSubmission::query()
+                ->where('cohort_id', $cohort->id)
+                ->where('sub_topic_id', $subTopic->id)
+                ->where('user_id', $taruna->id)
+                ->where('is_passed', true)
+                ->exists();
+
+            if ($practicePassed) {
+                SubTopicProgress::query()->updateOrCreate(
+                    [
+                        'cohort_id' => $cohort->id,
+                        'sub_topic_id' => $subTopic->id,
+                        'user_id' => $taruna->id,
+                    ],
+                    [
+                        'completed_at' => CarbonImmutable::now('Asia/Makassar'),
+                    ]
+                );
+            }
+
             Notification::make()
                 ->title('Kuis Selesai — Selamat, Anda LULUS!')
                 ->body("Nilai Anda: {$gradedAttempt->total_score} (Passing Grade: {$quiz->passing_grade}). Sub-topik berikutnya siap diakses.")

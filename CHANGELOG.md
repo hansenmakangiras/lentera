@@ -13,9 +13,9 @@ Format penulisan berpedoman pada [Keep a Changelog](https://keepachangelog.com/i
 - Workflow GitHub Actions untuk CI (`composer review`), changelog otomatis, dan pembuatan rilis GitHub.
 
 ### Diperbaiki (Fixed)
-- **CBT Kuis & Ujian Akhir**: Pencegahan eksploitasi timer bypass dan reset bersih seluruh jawaban saat batas waktu pengerjaan kuis/ujian terlewati.
-- **Kepatuhan Kalender STCW**: Penguncian otomatis Ujian Akhir jika belum dijadwalkan pada Kalender Diklat angkatan.
-- **Kalkulasi Kelulusan Mapel**: Penolakan status kelulusan mata pelajaran prematur bagi siswa yang belum menempuh Ujian Akhir ketika mata pelajaran berbobot ujian akhir.
-- **Laporan Logbook Formal**: Pencegahan misatribusi nama Admin/Dosen pada cetak logbook jika angkatan belum memiliki taruna terdaftar.
-- **Impor Kalender Diklat**: Pencegahan penimpaan (*overwrite*) sesi Teori oleh sesi Praktik untuk subtopik yang sama.
-- **Otorisasi Unduh Tugas**: Dosen pengampu jadwal sesi praktik dan dosen penilai (*grader*) resmi diizinkan mengunduh berkas tugas taruna.
+- **Kepatuhan Praktik STCW**: Penegakan validasi kelulusan praktik wajib (*mandatory practical competencies*) pada `GradingService::recalculateCourseGrade`, mencegah taruna lulus mata pelajaran tanpa menyelesaikan seluruh praktik simulator/lapangan wajib.
+- **Metadata Praktik Taruna**: Pengisian otomatis relasi `training_schedule_id` saat taruna mengunggah bukti praktik di portal pembelajaran sehingga metadata jadwal dan fasilitas simulator tercetak utuh pada lembar penilaian formal.
+- **Otorisasi Dosen Kalender**: Perluasan filter query pada Panel Dosen (`PracticeGradingResource`, `QuizGradingResource`, `FinalExamGradingResource`) agar dosen/instruktur yang ditugaskan per jadwal kalender diklat dapat mengakses submission taruna angkatannya.
+- **Penyelesaian Modul Sekuensial**: Penundaan penandaan `SubTopicProgress::completed_at` pada penilaian praktik sampai kuis terkait juga telah dinyatakan lulus oleh taruna.
+- **Keandalan Ekspor Nilai**: Penambahan penanganan nilai kosong (*null-safety*) dan pemformatan waktu WITA pada `GradeExportService::exportCourseGrades`.
+- **Validasi Waktu Kalender**: Penolakan otomatis pada `ScheduleConflictService::checkConflict` jika waktu selesai lebih awal atau sama dengan waktu mulai jadwal.

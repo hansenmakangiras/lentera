@@ -31,6 +31,16 @@ final class ScheduleConflictService
         $dosenConflict = null;
         $cohortConflict = null;
 
+        if ($waktuSelesai->lessThanOrEqualTo($waktuMulai)) {
+            return [
+                'has_conflict' => true,
+                'facility_conflict' => null,
+                'dosen_conflict' => null,
+                'cohort_conflict' => null,
+                'messages' => ['Waktu selesai harus lebih besar dari waktu mulai jadwal.'],
+            ];
+        }
+
         if ($checkWorkingDayAndFacility) {
             $startWita = CarbonImmutable::instance($waktuMulai)->timezone('Asia/Makassar');
 

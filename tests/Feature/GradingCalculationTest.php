@@ -261,11 +261,29 @@ test('partial quiz and practice completions average over total published quizzes
     $courseGrade = $this->gradingService->recalculateCourseGrade($this->cohort, $this->course->fresh(), $this->taruna);
 
     // 1 of 2 quizzes = 50.0, 1 of 2 mandatory practices = 50.0 -> (50*0.5 + 50*0.5) = 50.0
+    // But is_passed is false because subTopic2 mandatory practice has not been passed
     expect((float) $courseGrade->teori_kuis_score)->toBe(50.0)
         ->and((float) $courseGrade->praktik_score)->toBe(50.0)
         ->and((float) $courseGrade->ujian_akhir_score)->toBe(0.0)
         ->and((float) $courseGrade->final_score)->toBe(50.0)
-        ->and($courseGrade->is_passed)->toBeTrue();
+        ->and($courseGrade->is_passed)->toBeFalse();
+
+    // Now submit and pass the second mandatory practice
+    PracticeSubmission::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'sub_topic_id' => $subTopic2->id,
+        'user_id' => $this->taruna->id,
+        'file_path' => 'practices/test2.pdf',
+        'score' => 100.0,
+        'is_passed' => true,
+        'submitted_at' => now(),
+        'graded_at' => now(),
+    ]);
+
+    $courseGradeUpdated = $this->gradingService->recalculateCourseGrade($this->cohort, $this->course->fresh(), $this->taruna);
+    expect((float) $courseGradeUpdated->praktik_score)->toBe(100.0)
+        ->and((float) $courseGradeUpdated->final_score)->toBe(75.0)
+        ->and($courseGradeUpdated->is_passed)->toBeTrue();
 });
 
 test('course with positive exam weight is not passed when final exam has not been completed', function () {
@@ -302,4 +320,88 @@ test('course with positive exam weight is not passed when final exam has not bee
 
     expect((float) $courseGrade->final_score)->toBe(80.0)
         ->and($courseGrade->is_passed)->toBeFalse();
+});
+
+test('course is not passed when mandatory practice has not been passed despite reaching passing grade via theory and exam', function () {
+    // SubTopic has mandatory practice
+    $quiz = Quiz::query()->create([
+        'course_id' => $this->course->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'title' => 'Kuis 1.1',
+        'passing_grade' => 70.0,
+        'is_published' => true,
+    ]);
+
+    QuizAttempt::query()->create([
+        'quiz_id' => $quiz->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'attempt_number' => 1,
+        'started_at' => now()->subMinutes(10),
+        'total_score' => 100.0,
+        'is_passed' => true,
+        'grading_status' => \App\Enums\GradingStatus::Graded,
+    ]);
+
+    $exam = FinalExam::query()->create([
+        'course_id' => $this->course->id,
+        'title' => 'UAS Terpadu',
+        'passing_grade' => 70.0,
+        'pg_weight' => 50,
+        'essay_weight' => 50,
+        'practice_weight' => 0,
+        'is_published' => true,
+    ]);
+
+    FinalExamAttempt::query()->create([
+        'final_exam_id' => $exam->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'total_score' => 100.0,
+        'is_passed' => true,
+        'grading_status' => \App\Enums\GradingStatus::Graded,
+        'started_at' => now()->subHour(),
+        'submitted_at' => now(),
+    ]);
+
+    // 50% Theory + 20% Practice + 30% Exam with passing grade 70
+    // Student scores 100 on quiz (50 pts) + 100 on exam (30 pts) = 80 final score (>= 70)
+    // But mandatory practice has NOT been submitted or passed!
+    $this->course->update([
+        'bobot_teori_kuis' => 50,
+        'bobot_praktik' => 20,
+        'bobot_ujian_akhir' => 30,
+        'passing_grade' => 70.0,
+    ]);
+
+    $courseGrade = $this->gradingService->recalculateCourseGrade($this->cohort, $this->course->fresh(), $this->taruna);
+
+    expect((float) $courseGrade->final_score)->toBe(80.0)
+        ->and($courseGrade->is_passed)->toBeFalse();
+
+    // Now submit mandatory practice with score 50 (failed, is_passed = false)
+    PracticeSubmission::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'user_id' => $this->taruna->id,
+        'file_path' => 'practices/test.pdf',
+        'score' => 50.0,
+        'is_passed' => false,
+        'submitted_at' => now(),
+        'graded_at' => now(),
+    ]);
+
+    $courseGradeFailedPractice = $this->gradingService->recalculateCourseGrade($this->cohort, $this->course->fresh(), $this->taruna);
+    expect((float) $courseGradeFailedPractice->final_score)->toBe(90.0) // 50 + 10 + 30 = 90
+        ->and($courseGradeFailedPractice->is_passed)->toBeFalse();
+
+    // Finally pass the mandatory practice
+    PracticeSubmission::query()->where('user_id', $this->taruna->id)->update([
+        'score' => 85.0,
+        'is_passed' => true,
+    ]);
+
+    $courseGradePassed = $this->gradingService->recalculateCourseGrade($this->cohort, $this->course->fresh(), $this->taruna);
+    expect((float) $courseGradePassed->final_score)->toBe(97.0) // 50 + 17 + 30 = 97
+        ->and($courseGradePassed->is_passed)->toBeTrue();
 });

@@ -236,11 +236,26 @@ final class GradingService
             ->where('topics.course_id', $course->id)
             ->pluck('sub_topics.id');
 
-        $mandatoryPracticeCount = SubTopic::query()
+        $mandatorySubTopicIds = SubTopic::query()
             ->join('topics', 'topics.id', '=', 'sub_topics.topic_id')
             ->where('topics.course_id', $course->id)
             ->where('sub_topics.has_mandatory_practice', true)
-            ->count();
+            ->pluck('sub_topics.id');
+
+        $mandatoryPracticeCount = $mandatorySubTopicIds->count();
+        $mandatoryPracticesPassed = true;
+
+        if ($mandatoryPracticeCount > 0) {
+            $passedMandatoryCount = PracticeSubmission::query()
+                ->where('cohort_id', $cohort->id)
+                ->where('user_id', $taruna->id)
+                ->whereIn('sub_topic_id', $mandatorySubTopicIds)
+                ->where('is_passed', true)
+                ->distinct('sub_topic_id')
+                ->count('sub_topic_id');
+
+            $mandatoryPracticesPassed = $passedMandatoryCount >= $mandatoryPracticeCount;
+        }
 
         $praktikScore = 0.0;
 
@@ -292,7 +307,7 @@ final class GradingService
             2
         );
 
-        $isPassed = $finalScore >= (float) $course->passing_grade && $examPassed;
+        $isPassed = $finalScore >= (float) $course->passing_grade && $examPassed && $mandatoryPracticesPassed;
 
         return CourseGrade::query()->updateOrCreate(
             [

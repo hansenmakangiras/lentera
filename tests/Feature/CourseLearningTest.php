@@ -357,7 +357,15 @@ it('clears completed_at on practice resubmission and supports multi-cohort switc
         ->where('user_id', $this->taruna->id)
         ->first();
 
-    expect($progress->completed_at)->toBeNull();
+    $submission = PracticeSubmission::query()
+        ->where('cohort_id', $this->cohort->id)
+        ->where('sub_topic_id', $this->subTopic2->id)
+        ->where('user_id', $this->taruna->id)
+        ->first();
+
+    expect($progress->completed_at)->toBeNull()
+        ->and($submission)->not->toBeNull()
+        ->and($submission->training_schedule_id)->not->toBeNull();
 });
 
 it('protects practice and final exam downloads by ownership and role', function () {
