@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\CohortStatus;
 use App\Models\Facility;
 use App\Models\Holiday;
 use App\Models\TrainingSchedule;
@@ -71,6 +72,7 @@ final class ScheduleConflictService
                 ->where('facility_id', $facilityId)
                 ->where('waktu_mulai', '<', $waktuSelesai)
                 ->where('waktu_selesai', '>', $waktuMulai)
+                ->whereHas('cohort', fn ($q) => $q->where('status', '!=', CohortStatus::Dibatalkan->value))
                 ->first();
 
             if ($facilityConflict !== null) {
@@ -89,6 +91,7 @@ final class ScheduleConflictService
                 ->where('dosen_id', $dosenId)
                 ->where('waktu_mulai', '<', $waktuSelesai)
                 ->where('waktu_selesai', '>', $waktuMulai)
+                ->whereHas('cohort', fn ($q) => $q->where('status', '!=', CohortStatus::Dibatalkan->value))
                 ->first();
 
             if ($dosenConflict !== null) {
@@ -107,6 +110,7 @@ final class ScheduleConflictService
                 ->where('cohort_id', $cohortId)
                 ->where('waktu_mulai', '<', $waktuSelesai)
                 ->where('waktu_selesai', '>', $waktuMulai)
+                ->whereHas('cohort', fn ($q) => $q->where('status', '!=', CohortStatus::Dibatalkan->value))
                 ->first();
 
             if ($cohortConflict !== null) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\GradingStatus;
 use App\Enums\UserRole;
 use App\Models\Cohort;
 use App\Models\CourseGrade;
@@ -26,6 +27,7 @@ final class FormalReportPrintController
 
         $courseGrade->loadMissing([
             'cohort.trainingProgram',
+            'cohort.schedules',
             'course.lecturers',
             'course.topics.subTopics',
             'taruna',
@@ -35,7 +37,8 @@ final class FormalReportPrintController
 
         $isAuthorized = $user->hasAnyRole([UserRole::Superadmin->value, UserRole::AdminAkademik->value])
             || $courseGrade->user_id === $user->id
-            || ($course !== null && $course->lecturers->contains('id', $user->id));
+            || ($course !== null && $course->lecturers->contains('id', $user->id))
+            || ($courseGrade->cohort?->schedules->contains('dosen_id', $user->id));
 
         if (! $isAuthorized) {
             abort(403);
@@ -56,13 +59,21 @@ final class FormalReportPrintController
                 ->get();
 
         $latestExamAttempt = $course?->finalExam !== null
-            ? FinalExamAttempt::query()
+            ? (FinalExamAttempt::query()
                 ->with('grader')
                 ->where('final_exam_id', $course->finalExam->id)
                 ->where('cohort_id', $courseGrade->cohort_id)
                 ->where('user_id', $courseGrade->user_id)
-                ->latest('id')
+                ->where('grading_status', GradingStatus::Graded)
+                ->orderByDesc('total_score')
                 ->first()
+                ?? FinalExamAttempt::query()
+                    ->with('grader')
+                    ->where('final_exam_id', $course->finalExam->id)
+                    ->where('cohort_id', $courseGrade->cohort_id)
+                    ->where('user_id', $courseGrade->user_id)
+                    ->latest('id')
+                    ->first())
             : null;
 
         return view('reports.assessment-sheet', [

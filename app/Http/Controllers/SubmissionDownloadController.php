@@ -21,14 +21,15 @@ final class SubmissionDownloadController
             abort(403);
         }
 
-        $practiceSubmission->loadMissing(['subTopic.topic.course.lecturers', 'schedule']);
+        $practiceSubmission->loadMissing(['subTopic.topic.course.lecturers', 'schedule', 'cohort.schedules']);
         $course = $practiceSubmission->subTopic?->topic?->course;
 
         $isAuthorized = $user->hasAnyRole([UserRole::Superadmin->value, UserRole::AdminAkademik->value])
             || $practiceSubmission->user_id === $user->id
             || ($course !== null && $course->lecturers->contains('id', $user->id))
             || ($practiceSubmission->schedule?->dosen_id === $user->id)
-            || ($practiceSubmission->graded_by === $user->id);
+            || ($practiceSubmission->graded_by === $user->id)
+            || ($practiceSubmission->cohort?->schedules->contains('dosen_id', $user->id));
 
         if (! $isAuthorized) {
             abort(403);
@@ -48,13 +49,14 @@ final class SubmissionDownloadController
             abort(403);
         }
 
-        $finalExamAttempt->loadMissing('finalExam.course.lecturers');
+        $finalExamAttempt->loadMissing(['finalExam.course.lecturers', 'cohort.schedules']);
         $course = $finalExamAttempt->finalExam?->course;
 
         $isAuthorized = $user->hasAnyRole([UserRole::Superadmin->value, UserRole::AdminAkademik->value])
             || $finalExamAttempt->user_id === $user->id
             || ($course !== null && $course->lecturers->contains('id', $user->id))
-            || ($finalExamAttempt->graded_by === $user->id);
+            || ($finalExamAttempt->graded_by === $user->id)
+            || ($finalExamAttempt->cohort?->schedules->contains('dosen_id', $user->id));
 
         if (! $isAuthorized) {
             abort(403);

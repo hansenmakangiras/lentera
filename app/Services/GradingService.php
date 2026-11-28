@@ -14,6 +14,7 @@ use App\Models\PracticeSubmission;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\SubTopic;
+use App\Models\SubTopicProgress;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -21,7 +22,7 @@ final class GradingService
 {
     public function gradeQuizAttempt(QuizAttempt $attempt, ?User $grader = null): QuizAttempt
     {
-        $attempt->loadMissing(['quiz.course', 'quiz.questions', 'answers.question', 'cohort', 'taruna']);
+        $attempt->loadMissing(['quiz.course', 'quiz.subTopic', 'quiz.questions', 'answers.question', 'cohort', 'taruna']);
         $quiz = $attempt->quiz;
         $questions = $quiz->questions;
 
@@ -99,6 +100,29 @@ final class GradingService
 
             if ($attempt->cohort !== null && $quiz->course !== null && $attempt->taruna !== null) {
                 $this->recalculateCourseGrade($attempt->cohort, $quiz->course, $attempt->taruna);
+            }
+
+            if ($isPassed && $quiz->subTopic !== null && $attempt->cohort !== null && $attempt->taruna !== null) {
+                $subTopic = $quiz->subTopic;
+                $practicePassed = ! $subTopic->has_mandatory_practice || PracticeSubmission::query()
+                    ->where('cohort_id', $attempt->cohort_id)
+                    ->where('sub_topic_id', $subTopic->id)
+                    ->where('user_id', $attempt->taruna->id)
+                    ->where('is_passed', true)
+                    ->exists();
+
+                if ($practicePassed) {
+                    SubTopicProgress::query()->updateOrCreate(
+                        [
+                            'cohort_id' => $attempt->cohort_id,
+                            'sub_topic_id' => $subTopic->id,
+                            'user_id' => $attempt->taruna->id,
+                        ],
+                        [
+                            'completed_at' => CarbonImmutable::now('Asia/Makassar'),
+                        ]
+                    );
+                }
             }
         }
 

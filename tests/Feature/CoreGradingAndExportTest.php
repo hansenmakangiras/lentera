@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\CohortStatus;
+use App\Enums\FacilityType;
 use App\Enums\GradingStatus;
+use App\Enums\QuestionType;
 use App\Enums\UserRole;
 use App\Filament\Dosen\Resources\FinalExamGradings\FinalExamGradingResource;
 use App\Filament\Dosen\Resources\PracticeGradings\PracticeGradingResource;
@@ -13,11 +15,14 @@ use App\Filament\Dosen\Resources\QuizGradings\QuizGradingResource;
 use App\Models\Cohort;
 use App\Models\Course;
 use App\Models\CourseGrade;
+use App\Models\Facility;
 use App\Models\FinalExam;
 use App\Models\FinalExamAttempt;
 use App\Models\PracticeSubmission;
 use App\Models\Quiz;
+use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
+use App\Models\QuizQuestion;
 use App\Models\SubTopic;
 use App\Models\SubTopicProgress;
 use App\Models\Topic;
@@ -25,7 +30,10 @@ use App\Models\TrainingProgram;
 use App\Models\TrainingSchedule;
 use App\Models\User;
 use App\Services\GradeExportService;
+use App\Services\GradingService;
+use App\Services\ScheduleConflictService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     $this->program = TrainingProgram::query()->create([
@@ -247,4 +255,223 @@ test('practice grading does not complete subtopic progress if quiz is not yet pa
         ->first();
 
     expect($progress?->completed_at)->toBeNull();
+});
+
+test('grading service updates subtopic progress completed_at when quiz is passed and dual condition is met', function (): void {
+    // 1. Practice is passed
+    PracticeSubmission::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'user_id' => $this->taruna->id,
+        'file_path' => 'practices/cpr.pdf',
+        'is_passed' => true,
+        'score' => 85.0,
+        'submitted_at' => now(),
+        'graded_at' => now(),
+    ]);
+
+    // 2. Create quiz and questions
+    $quiz = Quiz::query()->create([
+        'course_id' => $this->course->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'title' => 'Kuis CPR Lengkap',
+        'passing_grade' => 70.0,
+        'is_published' => true,
+    ]);
+
+    $question = QuizQuestion::query()->create([
+        'quiz_id' => $quiz->id,
+        'question_type' => QuestionType::MultipleChoice,
+        'question_text' => 'Berapa rasio kompresi dada dan ventilasi?',
+        'options' => ['A' => '15:2', 'B' => '30:2', 'C' => '5:1'],
+        'correct_option' => 'B',
+        'max_score' => 100.0,
+        'sort_order' => 1,
+    ]);
+
+    $attempt = QuizAttempt::query()->create([
+        'quiz_id' => $quiz->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'attempt_number' => 1,
+        'started_at' => now()->subMinutes(10),
+        'submitted_at' => now(),
+    ]);
+
+    QuizAnswer::query()->create([
+        'quiz_attempt_id' => $attempt->id,
+        'quiz_question_id' => $question->id,
+        'selected_option' => 'B',
+    ]);
+
+    $gradingService = app(GradingService::class);
+    $gradedAttempt = $gradingService->gradeQuizAttempt($attempt);
+
+    expect($gradedAttempt->is_passed)->toBeTrue();
+
+    $progress = SubTopicProgress::query()
+        ->where('cohort_id', $this->cohort->id)
+        ->where('sub_topic_id', $this->subTopic->id)
+        ->where('user_id', $this->taruna->id)
+        ->first();
+
+    expect($progress)->not->toBeNull()
+        ->and($progress->completed_at)->not->toBeNull();
+});
+
+test('schedule conflict service ignores schedules belonging to cancelled cohorts', function (): void {
+    $cancelledCohort = Cohort::query()->create([
+        'training_program_id' => $this->program->id,
+        'name' => 'MEFA Cancelled Cohort',
+        'code' => 'MEFA-CANCEL',
+        'tanggal_mulai' => '2026-12-01',
+        'tanggal_selesai' => '2026-12-05',
+        'status' => CohortStatus::Dibatalkan,
+    ]);
+
+    $facility = Facility::query()->create([
+        'code' => 'LAB-MED-01',
+        'name' => 'Lab Simulator Medis',
+        'type' => FacilityType::LabMedis,
+        'is_active' => true,
+    ]);
+
+    $startTime = CarbonImmutable::parse('2026-12-02 08:00:00', 'Asia/Makassar');
+    $endTime = CarbonImmutable::parse('2026-12-02 10:00:00', 'Asia/Makassar');
+
+    TrainingSchedule::query()->create([
+        'cohort_id' => $cancelledCohort->id,
+        'course_id' => $this->course->id,
+        'facility_id' => $facility->id,
+        'dosen_id' => $this->dosen->id,
+        'waktu_mulai' => $startTime,
+        'waktu_selesai' => $endTime,
+        'unlock_at' => $startTime,
+    ]);
+
+    $conflictService = app(ScheduleConflictService::class);
+    $result = $conflictService->checkConflict(
+        waktuMulai: $startTime,
+        waktuSelesai: $endTime,
+        facilityId: $facility->id,
+        dosenId: $this->dosen->id,
+        cohortId: $this->cohort->id,
+    );
+
+    expect($result['has_conflict'])->toBeFalse()
+        ->and($result['facility_conflict'])->toBeNull()
+        ->and($result['dosen_conflict'])->toBeNull()
+        ->and($result['cohort_conflict'])->toBeNull();
+});
+
+test('submission download controller allows cohort assigned lecturer to download files', function (): void {
+    Storage::fake('local');
+    Storage::disk('local')->put('practices/test_report.pdf', 'dummy practice report');
+    Storage::disk('local')->put('exams/test_exam.pdf', 'dummy exam report');
+
+    $submission = PracticeSubmission::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'user_id' => $this->taruna->id,
+        'file_path' => 'practices/test_report.pdf',
+        'original_filename' => 'test_report.pdf',
+        'submitted_at' => now(),
+    ]);
+
+    $finalExam = FinalExam::query()->create([
+        'course_id' => $this->course->id,
+        'title' => 'UAS Praktik MEFA',
+        'passing_grade' => 70.0,
+        'has_practice_component' => true,
+        'is_published' => true,
+    ]);
+
+    $examAttempt = FinalExamAttempt::query()->create([
+        'final_exam_id' => $finalExam->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'practice_file_path' => 'exams/test_exam.pdf',
+        'practice_original_filename' => 'test_exam.pdf',
+        'started_at' => now()->subHour(),
+        'submitted_at' => now(),
+    ]);
+
+    // Assign dosen to cohort via schedule
+    TrainingSchedule::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'course_id' => $this->course->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'dosen_id' => $this->dosen->id,
+        'waktu_mulai' => now()->subDay(),
+        'waktu_selesai' => now()->addDays(2),
+        'unlock_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($this->dosen);
+
+    $practiceResponse = $this->get(route('submission.practice.download', $submission));
+    $practiceResponse->assertOk();
+
+    $examResponse = $this->get(route('submission.final-exam.download', $examAttempt));
+    $examResponse->assertOk();
+});
+
+test('formal report print assessment sheet prioritizes best graded exam attempt', function (): void {
+    $finalExam = FinalExam::query()->create([
+        'course_id' => $this->course->id,
+        'title' => 'UAS Resmi MEFA',
+        'passing_grade' => 70.0,
+        'is_published' => true,
+    ]);
+
+    // Attempt 1: passed with high score 85.0
+    FinalExamAttempt::query()->create([
+        'final_exam_id' => $finalExam->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'total_score' => 85.0,
+        'is_passed' => true,
+        'grading_status' => GradingStatus::Graded,
+        'started_at' => now()->subDays(2),
+        'submitted_at' => now()->subDays(2),
+    ]);
+
+    // Attempt 2: later attempt with lower score 60.0
+    FinalExamAttempt::query()->create([
+        'final_exam_id' => $finalExam->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'total_score' => 60.0,
+        'is_passed' => false,
+        'grading_status' => GradingStatus::Graded,
+        'started_at' => now()->subDay(),
+        'submitted_at' => now()->subDay(),
+    ]);
+
+    $courseGrade = CourseGrade::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'course_id' => $this->course->id,
+        'user_id' => $this->taruna->id,
+        'teori_kuis_score' => 80.0,
+        'praktik_score' => 85.0,
+        'ujian_akhir_score' => 85.0,
+        'final_score' => 83.5,
+        'is_passed' => true,
+    ]);
+
+    TrainingSchedule::query()->create([
+        'cohort_id' => $this->cohort->id,
+        'course_id' => $this->course->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'dosen_id' => $this->dosen->id,
+        'waktu_mulai' => now()->subDay(),
+        'waktu_selesai' => now()->addDays(2),
+        'unlock_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($this->dosen);
+
+    $response = $this->get(route('report.assessment.print', $courseGrade));
+    $response->assertOk();
+    $response->assertViewHas('latestExamAttempt', fn ($attempt) => (float) $attempt->total_score === 85.0);
 });
