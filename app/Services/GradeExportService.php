@@ -59,18 +59,18 @@ final class GradeExportService
                 : '-';
 
             $writer->addRow(Row::fromValues([
-                $grade->cohort?->trainingProgram?->code ?? '-',
-                $grade->cohort?->name ?? '-',
-                $grade->course?->code ?? '-',
-                $grade->course?->title ?? '-',
-                $grade->taruna?->identity_number ?? '-',
-                $grade->taruna?->name ?? '-',
-                $grade->taruna?->email ?? '-',
+                $grade->cohort->trainingProgram->code,
+                $grade->cohort->name,
+                $grade->course->code,
+                $grade->course->title,
+                $grade->taruna->identity_number ?? '-',
+                $grade->taruna->name,
+                $grade->taruna->email,
                 (float) ($grade->teori_kuis_score ?? 0),
                 (float) ($grade->praktik_score ?? 0),
                 (float) ($grade->ujian_akhir_score ?? 0),
                 (float) ($grade->final_score ?? 0),
-                ($grade->is_passed ?? false) ? 'LULUS' : 'BELUM LULUS',
+                $grade->is_passed ? 'LULUS' : 'BELUM LULUS',
                 $formattedCalculatedAt,
             ]));
         }

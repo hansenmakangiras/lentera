@@ -35,9 +35,6 @@ final class TarunaStatsOverviewWidget extends BaseWidget
             ->first();
 
         $cohortName = $activeCohort instanceof Cohort ? $activeCohort->name : 'Belum Terdaftar';
-        $programLabel = $activeCohort?->trainingProgram
-            ? ($activeCohort->trainingProgram->code.' • '.$activeCohort->trainingProgram->name)
-            : 'Menunggu penugasan angkatan diklat';
 
         $totalCourses = 0;
         $passedCourses = 0;
