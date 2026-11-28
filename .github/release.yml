@@ -1,0 +1,36 @@
+changelog:
+  exclude:
+    labels:
+      - ignore
+      - skip-changelog
+    authors:
+      - dependabot[bot]
+  categories:
+    - title: "🚀 Fitur Baru (New Features)"
+      labels:
+        - feature
+        - feat
+        - enhancement
+    - title: "🐛 Perbaikan Bug (Bug Fixes)"
+      labels:
+        - fix
+        - bug
+        - hotfix
+        - bugfix
+    - title: "🔒 Keamanan & Integritas STCW (Security & Compliance)"
+      labels:
+        - security
+        - stcw
+        - cbt
+    - title: "🧰 Pemeliharaan & Kualitas Kode (Refactor & Maintenance)"
+      labels:
+        - refactor
+        - perf
+        - chore
+        - style
+        - test
+        - dependencies
+    - title: "📖 Dokumentasi (Documentation)"
+      labels:
+        - docs
+        - documentation

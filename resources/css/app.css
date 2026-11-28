@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+@import "scrollbar.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -6,6 +9,79 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    --color-navy-maritim: #0B2545;
+    --color-navy-deep: #001026;
+    --color-biru-pelayaran: #134074;
+    --color-maritime-secondary: #395F95;
+    --color-emas-bahari: #C59B27;
+    --color-brass-gold: #EEC14B;
+
+    --color-azure-surface: #F8F9FF;
+    --color-azure-low: #EFF4FF;
+    --color-azure-container: #E5EEFF;
+    --color-azure-high: #DCE9FF;
+    --color-azure-highest: #D3E4FE;
+
+    --color-abyss-bg: #071426;
+    --color-abyss-lowest: #030C18;
+    --color-abyss-low: #0B1A2E;
+    --color-abyss-variant: #0E223D;
+    --color-abyss-container: #132032;
+    --color-abyss-border: #1E3555;
+    --color-abyss-gold: #FFC665;
+    --color-abyss-muted: #94B8E8;
+    --color-abyss-text: #D6E3FC;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes kenburns {
+    0% {
+        transform: scale(1.04) translate(0%, 0%);
+    }
+    50% {
+        transform: scale(1.12) translate(-1.2%, -0.8%);
+    }
+    100% {
+        transform: scale(1.07) translate(0.8%, -1%);
+    }
+}
+
+.animate-kenburns {
+    animation: kenburns 22s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-kenburns {
+        animation: none !important;
+    }
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #0b1c30 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
 }

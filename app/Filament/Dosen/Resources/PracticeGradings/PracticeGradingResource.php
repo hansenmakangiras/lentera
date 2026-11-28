@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Dosen\Resources\PracticeGradings;
+
+use App\Enums\UserRole;
+use App\Filament\Dosen\Resources\PracticeGradings\Pages\ListPracticeGradings;
+use App\Filament\Dosen\Resources\PracticeGradings\Tables\PracticeGradingsTable;
+use App\Models\PracticeSubmission;
+use App\Models\User;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
+
+final class PracticeGradingResource extends Resource
+{
+    protected static ?string $model = PracticeSubmission::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Penilaian & Evaluasi';
+
+    protected static ?string $modelLabel = 'Penilaian Praktik Mandiri';
+
+    protected static ?string $pluralModelLabel = 'Penilaian Praktik Mandiri';
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['taruna', 'cohort.trainingProgram', 'subTopic.topic.course', 'grader']);
+        $user = auth()->user();
+
+        if ($user instanceof User && ! $user->hasRole(UserRole::Superadmin->value)) {
+            $query->whereHas('subTopic.topic.course.lecturers', fn (Builder $query): Builder => $query->where('users.id', $user->id));
+        }
+
+        return $query;
+    }
+
+    public static function table(Table $table): Table
+    {
+        return PracticeGradingsTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListPracticeGradings::route('/'),
+        ];
+    }
+}

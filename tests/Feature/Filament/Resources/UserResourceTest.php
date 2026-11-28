@@ -18,6 +18,14 @@ use function Pest\Livewire\livewire;
 beforeEach(function () {
     /* The TestCase setup generates a user before each test, so we need to clear the table to make sure we have a clean slate. */
     User::truncate();
+
+    $user = User::factory()->create([
+        'name' => config('app.default_user.name'),
+        'email' => config('app.default_user.email'),
+        'password' => config('app.default_user.password'),
+    ]);
+    $user->assignRole(App\Enums\UserRole::Superadmin->value);
+    $this->actingAs($user);
 });
 
 it('can render the index page', function () {
@@ -49,8 +57,11 @@ it('has column', function (string $column) {
 })->with(['name', 'email', 'created_at', 'updated_at']);
 
 it('can render column', function (string $column) {
+    $record = User::first();
+
     livewire(ListUsers::class)
-        ->assertCanRenderTableColumn($column);
+        ->loadTable()
+        ->assertCanRenderTableColumn($column, $record);
 })->with(['name', 'email', 'created_at', 'updated_at']);
 
 it('can sort column', function (string $column) {

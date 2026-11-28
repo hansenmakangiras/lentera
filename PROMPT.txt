@@ -1,0 +1,59 @@
+Buatkan aplikasi web Maritime Learning Management System (LMS) bernama "LENTERA" untuk pilot project Politeknik Pelayaran (Poltekpel) Barombong — fokus pada seluruh jenis Diklat Keterampilan Pelaut (DKP) NON-REVALIDASI — menggunakan PHP 8.5/8.6, Laravel 13, Filament 5, Livewire 4, Alpine.js, Tailwind CSS 4, dan Vite.
+
+GUNAKAN KETENTUAN TEKNIS & FUNGSIONAL BERIKUT SECARA KETAT (JANGAN MENAMBAHKAN FITUR DI LUAR SPESIFIKASI):
+
+1. IDENTITAS, CAKUPAN DIKLAT, BAHASA & ZONA WAKTU:
+- Nama aplikasi: LENTERA (Layanan Edukasi & Terapan Pelaut Barombong).
+- Cakupan pilot project difokuskan pada seluruh Diklat Keterampilan Pelaut (DKP) non-revalidasi sesuai dokumen resmi Poltekpel Barombong (BST, AFF, SAT, SDSD, MFA, MC, BTOCT, ATOT, ATCT, BTLGT, ATLGTCO, RADAR Navigation Operational & Management Level, ECDIS, BRM, ERM, ERS, SSO, PSCRB, CMT, CMHBT, IMDG, GOC-GMDSS, ISM CODE, TOWING MASTER, Rating Deck/Engine Pembentukan & Peningkatan, serta Able Deck/Engine). Kecualikan diklat Revalidasi/Updating/Renewal.
+- Bahasa antarmuka 100% Bahasa Indonesia baku dengan istilah resmi maritim, STCW (termasuk amandemen Resolution MSC.560(108) efektif 1 Januari 2026), MLC 2006, dan IMO Model Course.
+- Zona waktu default aplikasi: Asia/Makassar (WITA).
+
+2. HALAMAN PUBLIK (LANDING PAGE) & ARSITEKTUR 3 PANEL FILAMENT 5:
+- Sediakan halaman landing page publik yang clean, modern, dan minimalis dengan identitas LENTERA & Poltekpel Barombong, ringkasan program DKP non-revalidasi (standar STCW/IMO/MLC), cuplikan jadwal DKP berjalan November–Desember 2026 (WITA), tombol pengalih Mode Terang/Gelap, serta akses masuk ke panel.
+- Pisahkan panel aplikasi menjadi 3 panel Filament 5 dengan otorisasi peran yang ketat dan redirect login sesuai role:
+  * AdminPanelProvider (/admin): untuk role Superadmin dan Admin Akademik.
+    - Superadmin: kelola user, role & permission (Filament Shield), master jenis DKP non-revalidasi, master fasilitas/simulator/lab, master hari libur kalender, serta audit/activity log perubahan jadwal dan nilai.
+    - Admin Akademik: kelola Mata Pelajaran (Course), Topik/Bab, Sub Topik/Materi, Angkatan, Kalender Diklat DKP (manual maupun Import Excel), enrollment Taruna/Catar(i) ke Angkatan, penugasan Dosen pengampu, serta rekap dan ekspor progres/nilai.
+  * DosenPanelProvider (/dosen): untuk role Dosen. Kelola konten Materi Ajar & gambar ilustrasi pada sub topik yang diampu, buat Kuis/Evaluasi & Ujian Akhir, koreksi soal esai, periksa laporan/bukti praktik unggahan taruna, serta input nilai dan status lulus praktik.
+  * TarunaPanelProvider (/taruna): untuk role Taruna / Catar(i). Manfaatkan komponen Filament 5 (Table, Infolist, Schema, RelationManager) dan Custom Page Livewire 4 untuk membaca materi & ilustrasi yang terbuka, melihat jadwal praktik dan mengunggah laporan/bukti praktik, mengerjakan kuis/evaluasi dan ujian akhir, serta memantau status pembukaan sub topik dan nilai.
+
+3. FILAMENT SHIELD & PACKAGE PENDUKUNG:
+- Gunakan Filament Shield untuk RBAC (role: superadmin, admin_akademik, dosen, taruna) beserta permission Resource, Page, dan custom permission (import_kalender_diklat, override_jadwal_unlock, nilai_praktik_dan_esai, lihat_audit_log). Sertakan seeder role & permission yang idempoten dan pastikan kompatibel dengan Laravel 13 & Filament 5 (siapkan fallback policy standar jika diperlukan).
+- Integrasikan manajemen profil pengguna (setara Filament Breezy / profil panel), activity/audit log (spatie/laravel-activitylog untuk melacak perubahan kalender diklat, override unlock, koreksi esai, dan nilai), serta import/export Excel (.xlsx) untuk kalender diklat dan rekap nilai. Untuk relasi dan pencarian, optimalkan RelationManager dan Global Search bawaan Filament 5.
+
+4. STRUKTUR DATABASE & RELASI TERPADU:
+- training_programs (katalog seluruh DKP non-revalidasi, kode diklat, durasi hari standar)
+- cohorts (Angkatan / batch peserta DKP, terhubung ke training_programs, tanggal_mulai, tanggal_selesai)
+- courses (Mata Pelajaran per jenis DKP, kode kompetensi STCW, referensi IMO Model Course, JP, passing_grade, serta konfigurasi bobot nilai per mata pelajaran: bobot_teori_kuis + bobot_praktik + bobot_ujian_akhir = 100%)
+- topics (Topik / Bab terurut per course)
+- sub_topics (Sub Topik terurut per topic)
+- learning_materials (Materi Ajar per sub_topic: tipe Teori atau Praktik, konten terstruktur, gambar ilustrasi terurut beserta caption, file pendukung, dan instruksi lembar kerja praktik)
+- facilities (Ruang Kelas, Kolam Latih/Survival, Fire Ground, Lab P3K/Medis, Full Mission Bridge Simulator, Engine Room Simulator, Lab GMDSS/ECDIS)
+- training_schedules (Kalender Diklat DKP: menghubungkan cohort, course, topic/sub_topic, dosen, facility, jenis sesi [Teori/Praktik/Evaluasi/Ujian Akhir], waktu_mulai, waktu_selesai, serta unlock_at untuk pembukaan sub_topic pada angkatan tersebut). Sertakan validasi anti-bentrok jadwal fasilitas dan dosen.
+
+5. FITUR IMPORT KALENDER DKP (EXCEL .XLSX + STAGING PREVIEW):
+- Sediakan fitur Download Template Excel (.xlsx) Kalender DKP dan Import Kalender DKP di AdminPanelProvider.
+- Kolom import: kode_diklat, nama_angkatan, tanggal_mulai, tanggal_selesai, email_dosen, kode_fasilitas.
+- Saat file diunggah:
+  (a) Otomatis filter/abaikan baris diklat yang mengandung kata "REVALIDASI", "UPDATING", atau "RENEWAL".
+  (b) Tampilkan halaman/modal Staging Preview sebelum simpan permanen yang menampilkan hasil parsing, deteksi bentrok jadwal fasilitas/dosen, dan distribusi otomatis waktu buka (unlock_at) tiap Sub Topik secara merata di sepanjang tanggal pelaksanaan angkatan (dengan melewati hari libur/Minggu).
+  (c) Simpan ke database hanya setelah dikonfirmasi Admin Akademik.
+
+6. ATURAN GANDA PEMBUKAAN SUB TOPIK / MATERI (DUAL-CONDITION UNLOCK):
+- Sub Topik ke-1 terbuka saat waktu sekarang (WITA) >= unlock_at pada Kalender Diklat Angkatan terkait.
+- Sub Topik berikutnya (ke-2 dst.) HANYA terbuka jika DUA syarat terpenuhi sekaligus:
+  (a) Waktu server (WITA) >= unlock_at pada Kalender Diklat untuk Angkatan tersebut, DAN
+  (b) Taruna telah menyelesaikan Sub Topik sebelumnya serta dinyatakan LULUS Kuis/Evaluasi (dan lulus praktik jika Sub Topik sebelumnya memiliki komponen praktik wajib).
+- Tampilkan status yang jelas: "Terkunci (Menunggu jadwal Kalender Diklat: [tanggal/jam])", "Terkunci (Wajib lulus Kuis/Evaluasi Sub Topik sebelumnya)", "Terbuka", "Menunggu Penilaian Dosen", atau "Selesai / Lulus".
+
+7. ALUR PRAKTIK, KUIS/EVALUASI & UJIAN AKHIR:
+- Praktik: Taruna melihat jadwal & lokasi praktik dari Kalender Diklat dan mengunggah file laporan/bukti praktik (PDF/gambar/dokumen). Dosen memeriksa unggahan, menginput nilai praktik (0-100), catatan evaluasi, dan status Lulus / Tidak Lulus.
+- Kuis/Evaluasi (per Sub Topik/Topik): mendukung soal Pilihan Ganda (penilaian otomatis) dan Esai (penilaian manual per soal oleh Dosen).
+- Ujian Akhir (per Mata Pelajaran): mendukung kombinasi Pilihan Ganda otomatis, Esai, serta komponen Penilaian Praktik Ujian Akhir (unggah bukti praktik + input nilai praktik oleh Dosen), lalu sistem menghitung Nilai Akhir otomatis sesuai bobot Mata Pelajaran.
+
+8. SEEDER BAHAN AJAR BUKU KESELAMATAN DASAR & JADWAL DKP NOV-DES 2026:
+- Buat seeder lengkap untuk Course "Keselamatan Dasar bagi Pelaut (Basic Safety Training / BST)" yang memetakan seluruh 6 Bab dan 20 Sub Topik dari buku ajar (Bab I PST: 1.1–1.4; Bab II Pemadaman Kebakaran: 2.1–2.3; Bab III Dasar P3K: 3.1–3.2; Bab IV PSSR: 4.1–4.3; Bab V Pencegahan & Penanganan Kekerasan/Pelecehan STCW MSC.560(108): 5.1–5.3; Bab VI Dokumen Kepelautan MLC 2006: 6.1–6.4), lengkap dengan pemetaan 67 gambar ilustrasi terstruktur (mengecualikan bagian non-materi seperti kata pengantar, daftar pustaka, glosarium, indeks, dan biodata penulis).
+- Isi seeder Kalender Diklat DKP Poltekpel Barombong Tahun 2026 untuk periode berjalan akhir November – Desember 2026 (Minggu ke-48 s.d. ke-52) mencakup angkatan BST (9 Hari) dan seluruh jenis DKP non-revalidasi yang terjadwal pada periode tersebut.
+
+9. DESAIN UI/UX:
+- Terapkan gaya visual yang clean, modern, dan minimalis berkarakter cahaya penuntun maritim (LENTERA) khas Poltekpel Barombong: dominan Navy Maritim (#0B2545), Biru Pelayaran (#134074), dan aksen Emas Bahari (#C59B27), dengan tombol pengalih Mode Terang (Light Mode) dan Mode Gelap (Dark Mode) yang konsisten di halaman publik maupun ketiga panel Filament 5.

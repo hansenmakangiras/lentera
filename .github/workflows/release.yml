@@ -1,0 +1,173 @@
+name: Changelog & Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag Rilis (contoh: v1.0.0)'
+        required: true
+        type: string
+      release_title:
+        description: 'Judul Rilis (opsional, bawaan: sama dengan tag)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Tandai sebagai Pre-release (beta/rc)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    name: Generate Changelog & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve Release Tag & Metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+            TITLE="${{ inputs.release_title }}"
+            IS_PRE="${{ inputs.prerelease }}"
+
+            # Buat tag di git jika belum ada
+            if ! git rev-parse "$TAG" >/dev/null 2>&1; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "$TAG" -m "Release $TAG"
+              git push origin "$TAG"
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="${GITHUB_REF_NAME}"
+            IS_PRE="false"
+          fi
+
+          if [ -z "$TITLE" ]; then
+            TITLE="$TAG"
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Release Notes & Changelog
+        id: notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
+
+          # Coba dapatkan release notes terstruktur dari GitHub API (mengacu .github/release.yml)
+          API_NOTES=""
+          if API_RESPONSE=$(gh api repos/${{ github.repository }}/releases/generate-notes \
+            -f tag_name="$TAG" \
+            ${PREV_TAG:+-f previous_tag_name="$PREV_TAG"} 2>/dev/null); then
+            API_NOTES=$(echo "$API_RESPONSE" | jq -r '.body // empty')
+          fi
+
+          # Fallback ke git log jika belum ada pull request / API kosong
+          if [ -z "$API_NOTES" ]; then
+            if [ -n "$PREV_TAG" ]; then
+              API_NOTES=$(git log --no-merges --pretty=format:"- %s (%h)" "${PREV_TAG}..${TAG}")
+            else
+              API_NOTES=$(git log --no-merges --pretty=format:"- %s (%h)" -n 25 "${TAG}")
+            fi
+          fi
+
+          if [ -z "$API_NOTES" ]; then
+            API_NOTES="- Perbaruan dan pemeliharaan rutin sistem LENTERA."
+          fi
+
+          # Simpan ke file untuk diproses ke CHANGELOG.md dan Release Body
+          cat << 'EOF' > release_notes.md
+          EOF
+          printf "%s\n" "$API_NOTES" > release_notes.md
+
+          # Siapkan multi-line output untuk GitHub Actions
+          {
+            echo "notes<<EOF"
+            cat release_notes.md
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Update CHANGELOG.md
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          RELEASE_DATE=$(date -u +'%Y-%m-%d')
+          NOTES_FILE="release_notes.md"
+
+          if [ ! -f CHANGELOG.md ]; then
+            cat << 'EOF' > CHANGELOG.md
+          # Changelog
+
+          Semua perubahan penting pada sistem diklat maritim **LENTERA** dicatat dalam dokumen ini.
+          Format penulisan berpedoman pada [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan menganut [Semantic Versioning](https://semver.org/lang/id/).
+
+          ---
+
+          ## [Unreleased]
+          EOF
+          fi
+
+          # Cek apakah tag sudah tercatat di CHANGELOG.md
+          if ! grep -q "## \[${TAG}\]" CHANGELOG.md; then
+            NEW_ENTRY="## [${TAG}] - ${RELEASE_DATE}\n\n$(cat "$NOTES_FILE")\n"
+
+            # Sisipkan entri baru tepat di bawah ## [Unreleased]
+            python -c "
+          import re
+
+          with open('CHANGELOG.md', 'r', encoding='utf-8') as f:
+              content = f.read()
+
+          entry = '''\n## [${TAG}] - ${RELEASE_DATE}\n\n''' + open('${NOTES_FILE}', 'r', encoding='utf-8').read().strip() + '''\n'''
+
+          if '## [Unreleased]' in content:
+              content = content.replace('## [Unreleased]', '## [Unreleased]\n' + entry, 1)
+          else:
+              content = content + '\n' + entry
+
+          with open('CHANGELOG.md', 'w', encoding='utf-8') as f:
+              f.write(content)
+          "
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add CHANGELOG.md
+            if ! git diff --cached --quiet; then
+              git commit -m "docs(changelog): perbarui catatan rilis ${TAG} [skip ci]"
+              git push origin HEAD:main || true
+            fi
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
+          body: ${{ steps.notes.outputs.notes }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          draft: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
