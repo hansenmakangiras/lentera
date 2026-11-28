@@ -78,7 +78,6 @@
 
 /* Card & Section Container Styling */
 .fi-section,
-.fi-wi-stats-overview-stat,
 .fi-ta-ctn {
     border-radius: 0.75rem;
     border-color: #dce9ff;
@@ -86,11 +85,109 @@
 }
 
 .dark .fi-section,
-.dark .fi-wi-stats-overview-stat,
 .dark .fi-ta-ctn {
     background-color: #0b1a2e;
     border-color: #1e3555;
     box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.35);
+}
+
+/* Polished Maritime Modernism Stats Overview Cards */
+.fi-wi-stats-overview-stat {
+    position: relative;
+    border-radius: 1rem !important;
+    background: #ffffff !important;
+    border: 1px solid #dce9ff !important;
+    box-shadow: 0 4px 20px -2px rgba(11, 37, 69, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -4px rgba(19, 64, 116, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    border-color: #bcd7ff !important;
+}
+
+.fi-wi-stats-overview-stat::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    background: linear-gradient(90deg, #134074 0%, #205c9e 60%, #c59b27 100%);
+}
+
+.dark .fi-wi-stats-overview-stat {
+    background: #0b1a2e !important;
+    border-color: #1e3555 !important;
+    box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.45) !important;
+}
+
+.dark .fi-wi-stats-overview-stat:hover {
+    border-color: #2a4e7a !important;
+    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.65) !important;
+}
+
+.dark .fi-wi-stats-overview-stat::before {
+    background: linear-gradient(90deg, #205c9e 0%, #3b82f6 50%, #ffd27d 100%);
+}
+
+/* Stat Header & Icon */
+.fi-wi-stats-overview-stat-label-ctn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fi-wi-stats-overview-stat-label-ctn .fi-icon {
+    color: #134074 !important;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+}
+
+.dark .fi-wi-stats-overview-stat-label-ctn .fi-icon {
+    color: #ffd27d !important;
+}
+
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+    color: #475569 !important;
+}
+
+.dark .fi-wi-stats-overview-stat-label {
+    color: #94b8e8 !important;
+}
+
+/* Stat Value */
+.fi-wi-stats-overview-stat-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 1.65rem !important;
+    font-weight: 800 !important;
+    color: #0b2545 !important;
+    letter-spacing: -0.02em;
+    line-height: 1.25 !important;
+    margin-top: 0.35rem;
+    margin-bottom: 0.35rem;
+}
+
+.dark .fi-wi-stats-overview-stat-value {
+    color: #f8fafc !important;
+}
+
+/* Stat Description */
+.fi-wi-stats-overview-stat-description {
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    color: #64748b;
+    line-height: 1.35;
+}
+
+.dark .fi-wi-stats-overview-stat-description {
+    color: #94b8e8;
 }
 
 /* Completely Uniform Table Header across all columns including actions */

@@ -87,25 +87,32 @@ final class TarunaStatsOverviewWidget extends BaseWidget
         }
 
         $allCoursesPassed = $totalCourses > 0 && $passedCourses >= $totalCourses;
+        $cohortCode = $activeCohort instanceof Cohort ? $activeCohort->code : 'Belum Terdaftar';
 
         return [
-            Stat::make('Angkatan Diklat Aktif', $cohortName)
-                ->description($programLabel)
+            Stat::make('Angkatan Diklat Aktif', $cohortCode)
+                ->description($cohortName)
                 ->descriptionIcon(Heroicon::OutlinedAcademicCap)
-                ->color('primary'),
+                ->icon(Heroicon::OutlinedAcademicCap)
+                ->color('primary')
+                ->chart([3, 4, 3, 5, 4, 6]),
 
             Stat::make(
                 'Progres Kelulusan Modul',
-                "{$passedCourses} / {$totalCourses} Mata Diklat",
+                "{$passedCourses} / {$totalCourses} Modul",
             )
-                ->description($allCoursesPassed ? 'Seluruh mata diklat telah lulus' : 'Menyelesaikan modul & evaluasi STCW')
+                ->description($allCoursesPassed ? '100% Seluruh mata diklat telah lulus' : 'Menyelesaikan modul & evaluasi STCW')
                 ->descriptionIcon(Heroicon::OutlinedCheckBadge)
-                ->color($allCoursesPassed ? 'success' : 'amber'),
+                ->icon(Heroicon::OutlinedCheckBadge)
+                ->color($allCoursesPassed ? 'success' : 'amber')
+                ->chart([0, $passedCourses, max(1, $totalCourses)]),
 
             Stat::make('Sesi Diklat Mendatang', $nextScheduleValue)
                 ->description($nextScheduleDesc)
                 ->descriptionIcon(Heroicon::OutlinedCalendarDays)
-                ->color('info'),
+                ->icon(Heroicon::OutlinedClock)
+                ->color('info')
+                ->chart([1, 2, 4, 3, 5]),
 
             Stat::make(
                 'Rata-Rata Nilai Akhir',
@@ -113,7 +120,9 @@ final class TarunaStatsOverviewWidget extends BaseWidget
             )
                 ->description($allCoursesPassed ? 'Memenuhi kualifikasi kelulusan STCW' : 'Standar kelulusan passing grade >= 70.00')
                 ->descriptionIcon(Heroicon::OutlinedChartBarSquare)
-                ->color($avgScore !== null && (float) $avgScore >= 70.0 ? 'success' : 'gray'),
+                ->icon(Heroicon::OutlinedChartBarSquare)
+                ->color($avgScore !== null && (float) $avgScore >= 70.0 ? 'success' : 'gray')
+                ->chart([50, 60, 65, (int) round((float) ($avgScore ?? 0))]),
         ];
     }
 }
