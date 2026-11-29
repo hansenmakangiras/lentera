@@ -173,4 +173,42 @@ final class FormalReportPrintController
             'moduleRows' => $moduleRows,
         ]);
     }
+
+    public function cohortGradeSheet(Request $request, Cohort $cohort): View
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        $isAuthorized = $user->hasAnyRole([UserRole::Superadmin->value, UserRole::AdminAkademik->value]);
+
+        if (! $isAuthorized) {
+            abort(403);
+        }
+
+        $cohort->loadMissing([
+            'trainingProgram.courses' => fn ($query) => $query->orderBy('code'),
+            'tarunas' => fn ($query) => $query->orderBy('identity_number')->orderBy('name'),
+        ]);
+
+        $courses = $cohort->trainingProgram->courses ?? collect();
+        $tarunas = $cohort->tarunas;
+
+        $grades = CourseGrade::query()
+            ->where('cohort_id', $cohort->id)
+            ->get()
+            ->groupBy('user_id');
+
+        return view('reports.cohort-grade-sheet', [
+            'cohort' => $cohort,
+            'program' => $cohort->trainingProgram,
+            'courses' => $courses,
+            'tarunas' => $tarunas,
+            'grades' => $grades,
+            'printedBy' => $user,
+            'printedAtWita' => now('Asia/Makassar'),
+        ]);
+    }
 }

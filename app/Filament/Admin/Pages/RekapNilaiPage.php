@@ -284,6 +284,27 @@ final class RekapNilaiPage extends Page implements HasTable
                         'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                     ])->deleteFileAfterSend(true);
                 }),
+            Action::make('print_cohort_sheet')
+                ->label('Cetak Rekap Kolektif A4')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->visible(fn (): bool => \App\Models\SystemSetting::isFeatureEnabled('export_rekap_nilai_peserta'))
+                ->action(function (): void {
+                    $filterData = $this->getTableFilterState('akademik') ?? [];
+                    $cohortId = filled($filterData['cohort_id'] ?? null) ? (int) $filterData['cohort_id'] : null;
+
+                    if ($cohortId === null) {
+                        Notification::make()
+                            ->title('Pilih Angkatan Diklat Terlebih Dahulu')
+                            ->body('Silakan pilih salah satu Angkatan Diklat pada filter pencarian di atas untuk mencetak lembar rekap nilai kolektif.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->redirect(route('report.cohort.grades.print', ['cohort' => $cohortId]));
+                }),
         ];
     }
 }

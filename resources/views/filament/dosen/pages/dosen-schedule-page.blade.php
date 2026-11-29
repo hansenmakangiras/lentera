@@ -31,10 +31,18 @@
                         <th class="px-4 py-3.5">Jenis Sesi</th>
                         <th class="px-4 py-3.5">Lokasi / Fasilitas</th>
                         <th class="px-4 py-3.5 text-center">Status Akses Taruna</th>
+                        @if (\App\Models\SystemSetting::isFeatureEnabled('absensi_sesi_diklat'))
+                            <th class="px-4 py-3.5 text-center">Presensi Taruna</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E5EEFF] dark:divide-[#1E3555]/50 text-[#0B1C30] dark:text-[#D6E3FC]">
                     @forelse ($this->schedules as $schedule)
+                        @php
+                            $tarunasCount = $schedule->cohort?->tarunas?->count() ?? 0;
+                            $attendancesCount = $schedule->attendances->count();
+                            $presentCount = $schedule->attendances->where('status', \App\Enums\AttendanceStatus::Hadir)->count();
+                        @endphp
                         <tr class="hover:bg-[#EFF4FF]/60 dark:hover:bg-[#0E223D] transition-colors">
                             <td class="px-4 py-3 font-mono text-xs whitespace-nowrap">
                                 <div class="font-bold text-[#001026] dark:text-white">
@@ -91,10 +99,29 @@
                                     </span>
                                 @endif
                             </td>
+                            @if (\App\Models\SystemSetting::isFeatureEnabled('absensi_sesi_diklat'))
+                                <td class="px-4 py-3 text-center">
+                                    <div class="space-y-1">
+                                        <button
+                                            type="button"
+                                            wire:click="openAttendanceModal({{ $schedule->id }})"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B2545] hover:bg-[#134074] text-white dark:bg-[#FFC665] dark:hover:bg-[#e0b020] dark:text-slate-900 transition-colors cursor-pointer"
+                                        >
+                                            <x-heroicon-m-clipboard-document-check class="w-4 h-4 inline-block" />
+                                            <span>{{ $attendancesCount > 0 ? 'Edit Presensi' : 'Catat Presensi' }}</span>
+                                        </button>
+                                        @if ($attendancesCount > 0)
+                                            <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
+                                                Tercatat: {{ $presentCount }}/{{ $tarunasCount }} Hadir
+                                            </div>
+                                        @endif
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-[#44474E] dark:text-[#94B8E8]">
+                            <td colspan="{{ \App\Models\SystemSetting::isFeatureEnabled('absensi_sesi_diklat') ? 7 : 6 }}" class="px-4 py-8 text-center text-[#44474E] dark:text-[#94B8E8]">
                                 Belum ada penugasan jadwal mengajar untuk akun Anda.
                             </td>
                         </tr>
@@ -102,5 +129,105 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Attendance Recording Modal --}}
+        @if ($this->selectedSchedule !== null)
+            @php $selSchedule = $this->selectedSchedule; @endphp
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+                <div class="relative w-full max-w-3xl bg-white dark:bg-[#0B1A2E] rounded-2xl border border-[#DCE9FF] dark:border-[#1E3555] shadow-2xl overflow-hidden my-8">
+                    <div class="px-6 py-4 bg-[#EFF4FF] dark:bg-[#071426] border-b border-[#DCE9FF] dark:border-[#1E3555] flex items-center justify-between">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-primary-700 text-white dark:bg-[#FFC665] dark:text-slate-900 mb-1">
+                                Presensi Sesi Diklat
+                            </span>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                                {{ $selSchedule->course?->title }} &bull; {{ $selSchedule->subTopic?->title ?? 'Sesi Umum' }}
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Angkatan: {{ $selSchedule->cohort?->name }} | {{ \Carbon\CarbonImmutable::parse($selSchedule->start_time)->setTimezone('Asia/Makassar')->format('d M Y, H:i') }} WITA
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            wire:click="closeAttendanceModal"
+                            class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2"
+                        >
+                            <x-heroicon-m-x-mark class="w-6 h-6" />
+                        </button>
+                    </div>
+
+                    <form wire:submit.prevent="saveAttendance" class="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+                        @if ($selSchedule->cohort?->tarunas->isEmpty())
+                            <div class="text-center py-6 text-sm text-slate-500">
+                                Belum ada taruna yang terdaftar pada angkatan ini.
+                            </div>
+                        @else
+                            <table class="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
+                                <thead class="bg-slate-50 dark:bg-slate-900/50 uppercase font-semibold text-slate-600 dark:text-slate-400">
+                                    <tr>
+                                        <th class="px-3 py-2.5">No &amp; Nama Taruna</th>
+                                        <th class="px-3 py-2.5">Status Presensi</th>
+                                        <th class="px-3 py-2.5">Keterangan / Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    @foreach ($selSchedule->cohort->tarunas as $idx => $taruna)
+                                        <tr>
+                                            <td class="px-3 py-3">
+                                                <div class="font-bold text-slate-900 dark:text-white">
+                                                    {{ $idx + 1 }}. {{ $taruna->name }}
+                                                </div>
+                                                <div class="text-[11px] font-mono text-slate-500">
+                                                    NIT: {{ $taruna->identity_number ?: '-' }}
+                                                </div>
+                                            </td>
+                                            <td class="px-3 py-3 whitespace-nowrap">
+                                                <div class="flex items-center gap-2">
+                                                    @foreach (\App\Enums\AttendanceStatus::cases() as $st)
+                                                        <label class="inline-flex items-center gap-1 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                wire:model="attendanceData.{{ $taruna->id }}.status"
+                                                                value="{{ $st->value }}"
+                                                                class="text-primary-600 focus:ring-primary-500 text-xs"
+                                                            />
+                                                            <span class="text-xs font-medium">{{ $st->getLabel() }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            </td>
+                                            <td class="px-3 py-3">
+                                                <input
+                                                    type="text"
+                                                    wire:model="attendanceData.{{ $taruna->id }}.notes"
+                                                    placeholder="Catatan (opsional)"
+                                                    class="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-white focus:ring-primary-500"
+                                                />
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+
+                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                wire:click="closeAttendanceModal"
+                                class="px-4 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                class="px-5 py-2 rounded-lg text-xs font-bold text-white bg-primary-700 hover:bg-primary-800 dark:bg-[#FFC665] dark:text-slate-900 transition-colors shadow-sm"
+                            >
+                                Simpan Presensi Sesi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
 </x-filament-panels::page>

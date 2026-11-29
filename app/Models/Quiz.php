@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $passing_grade
  * @property int $duration_minutes
  * @property int $max_attempts
+ * @property bool $shuffle_questions
+ * @property bool $shuffle_options
  * @property bool $is_published
  */
 final class Quiz extends Model
@@ -76,6 +78,8 @@ final class Quiz extends Model
             'passing_grade' => 'decimal:2',
             'duration_minutes' => 'integer',
             'max_attempts' => 'integer',
+            'shuffle_questions' => 'boolean',
+            'shuffle_options' => 'boolean',
             'is_published' => 'boolean',
         ];
     }

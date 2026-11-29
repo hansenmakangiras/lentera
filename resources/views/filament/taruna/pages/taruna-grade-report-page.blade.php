@@ -119,5 +119,94 @@
                 </div>
             @endforelse
         </div>
+
+        {{-- Feature Toggle: Document Checklist & Graduation Readiness Card --}}
+        @if (\App\Models\SystemSetting::isFeatureEnabled('status_kelulusan_dan_kesiapan_dokumen'))
+            @php
+                $docs = $this->documents;
+                $verifiedDocsCount = $docs->where('is_verified', true)->count();
+                $totalDocsCount = $docs->count();
+                $allCoursesPassed = $this->grades->isNotEmpty() && $this->grades->every(fn ($g) => (bool) $g->is_passed);
+                $isFullyReady = $allCoursesPassed && ($totalDocsCount > 0 && $verifiedDocsCount === $totalDocsCount);
+            @endphp
+            <div class="rounded-xl border border-[#DCE9FF] dark:border-[#1E3555] bg-white dark:bg-[#0B1A2E] p-6 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5EEFF] dark:border-[#1E3555]">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-700 text-white dark:bg-[#FFC665] dark:text-slate-900 mb-1">
+                            Verifikasi Kelayakan &amp; Kesiapan Dokumen STCW
+                        </span>
+                        <h3 class="font-display text-base font-bold text-[#001026] dark:text-white">
+                            Status Verifikasi Berkas Administrasi &amp; Kesiapan Sertifikat Kelulusan
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Penerbitan Sertifikat DKP membutuhkan kelulusan seluruh mata pelajaran dan verifikasi berkas oleh Bagian Akademik.
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        @if ($isFullyReady)
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                &check; SIAP PENERBITAN SERTIFIKAT DKP
+                            </span>
+                        @else
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                DALAM PROSES VERIFIKASI
+                            </span>
+                        @endif
+                    </div>
+                </div>
+
+                @if ($docs->isEmpty())
+                    <div class="p-4 rounded-lg bg-[#EFF4FF] dark:bg-[#071426] text-xs text-slate-600 dark:text-slate-400 text-center">
+                        Belum ada dokumen yang dicatat atau diunggah untuk akun Anda. Silakan hubungi loket Bagian Akademik Poltekpel Barombong.
+                    </div>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
+                            <thead class="bg-slate-50 dark:bg-slate-900/50 uppercase font-semibold text-slate-600 dark:text-slate-400 text-[10px]">
+                                <tr>
+                                    <th class="px-3 py-2">Jenis Dokumen Persyaratan</th>
+                                    <th class="px-3 py-2">Angkatan Diklat</th>
+                                    <th class="px-3 py-2 text-center">Status Verifikasi</th>
+                                    <th class="px-3 py-2">Waktu &amp; Verifikator</th>
+                                    <th class="px-3 py-2">Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach ($docs as $doc)
+                                    <tr>
+                                        <td class="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
+                                            {{ $doc->document_name }}
+                                        </td>
+                                        <td class="px-3 py-2.5 text-slate-600 dark:text-slate-400">
+                                            {{ $doc->cohort?->name ?? '-' }}
+                                        </td>
+                                        <td class="px-3 py-2.5 text-center">
+                                            @if ($doc->is_verified)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                                    Absah / Diverifikasi
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">
+                                                    Belum Terverifikasi
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                            {{ $doc->verified_at ? $doc->verified_at->translatedFormat('d M Y, H:i') : '-' }}
+                                            @if ($doc->verifier)
+                                                <div class="text-[10px] text-slate-400">Oleh: {{ $doc->verifier->name }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300">
+                                            {{ $doc->notes ?: '-' }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        @endif
     </div>
 </x-filament-panels::page>

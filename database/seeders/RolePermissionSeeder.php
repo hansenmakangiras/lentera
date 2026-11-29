@@ -33,6 +33,10 @@ final class RolePermissionSeeder extends Seeder
         'FinalExam',
         'FinalExamAttempt',
         'CourseGrade',
+        'CohortAnnouncement',
+        'SessionAttendance',
+        'TarunaDocumentChecklist',
+        'SystemSetting',
     ];
 
     /**
@@ -55,7 +59,9 @@ final class RolePermissionSeeder extends Seeder
         'override_jadwal_unlock',
         'nilai_praktik_dan_esai',
         'lihat_audit_log',
+        'kelola_pengaturan_sistem',
         'View:ImportKalenderDiklatPage',
+        'View:ManageSystemSettingsPage',
     ];
 
     public function run(): void
@@ -107,9 +113,14 @@ final class RolePermissionSeeder extends Seeder
             'ViewAny:FinalExam', 'View:FinalExam',
             'ViewAny:FinalExamAttempt', 'View:FinalExamAttempt',
             'ViewAny:CourseGrade', 'View:CourseGrade',
+            'ViewAny:CohortAnnouncement', 'View:CohortAnnouncement', 'Create:CohortAnnouncement', 'Update:CohortAnnouncement', 'Delete:CohortAnnouncement', 'DeleteAny:CohortAnnouncement',
+            'ViewAny:SessionAttendance', 'View:SessionAttendance', 'Create:SessionAttendance', 'Update:SessionAttendance', 'Delete:SessionAttendance', 'DeleteAny:SessionAttendance',
+            'ViewAny:TarunaDocumentChecklist', 'View:TarunaDocumentChecklist', 'Create:TarunaDocumentChecklist', 'Update:TarunaDocumentChecklist', 'Delete:TarunaDocumentChecklist', 'DeleteAny:TarunaDocumentChecklist',
             'import_kalender_diklat',
             'override_jadwal_unlock',
+            'kelola_pengaturan_sistem',
             'View:ImportKalenderDiklatPage',
+            'View:ManageSystemSettingsPage',
         ]);
 
         $dosen->syncPermissions([
@@ -122,6 +133,8 @@ final class RolePermissionSeeder extends Seeder
             'ViewAny:FinalExam', 'View:FinalExam', 'Create:FinalExam', 'Update:FinalExam', 'Delete:FinalExam',
             'ViewAny:FinalExamAttempt', 'View:FinalExamAttempt', 'Update:FinalExamAttempt',
             'ViewAny:CourseGrade', 'View:CourseGrade',
+            'ViewAny:CohortAnnouncement', 'View:CohortAnnouncement',
+            'ViewAny:SessionAttendance', 'View:SessionAttendance', 'Create:SessionAttendance', 'Update:SessionAttendance',
             'nilai_praktik_dan_esai',
         ]);
 
@@ -130,6 +143,9 @@ final class RolePermissionSeeder extends Seeder
             'ViewAny:TrainingSchedule', 'View:TrainingSchedule',
             'ViewAny:PracticeSubmission', 'View:PracticeSubmission', 'Create:PracticeSubmission',
             'ViewAny:CourseGrade', 'View:CourseGrade',
+            'ViewAny:CohortAnnouncement', 'View:CohortAnnouncement',
+            'ViewAny:SessionAttendance', 'View:SessionAttendance',
+            'ViewAny:TarunaDocumentChecklist', 'View:TarunaDocumentChecklist',
         ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

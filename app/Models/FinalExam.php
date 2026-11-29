@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $pg_weight
  * @property int $essay_weight
  * @property int $practice_weight
+ * @property bool $shuffle_questions
+ * @property bool $shuffle_options
  * @property bool $is_published
  */
 final class FinalExam extends Model
@@ -66,6 +68,8 @@ final class FinalExam extends Model
             'pg_weight' => 'integer',
             'essay_weight' => 'integer',
             'practice_weight' => 'integer',
+            'shuffle_questions' => 'boolean',
+            'shuffle_options' => 'boolean',
             'is_published' => 'boolean',
         ];
     }

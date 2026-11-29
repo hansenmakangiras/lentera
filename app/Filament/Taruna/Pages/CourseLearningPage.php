@@ -10,6 +10,7 @@ use App\Enums\QuestionType;
 use App\Enums\SubTopicUnlockStatus;
 use App\Models\Cohort;
 use App\Models\Course;
+use App\Models\FinalExam;
 use App\Models\FinalExamAnswer;
 use App\Models\FinalExamAttempt;
 use App\Models\PracticeSubmission;
@@ -18,6 +19,7 @@ use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\SubTopic;
 use App\Models\SubTopicProgress;
+use App\Models\SystemSetting;
 use App\Models\TrainingSchedule;
 use App\Models\User;
 use App\Services\GradingService;
@@ -67,6 +69,9 @@ final class CourseLearningPage extends Page
 
     #[Url]
     public ?int $selectedSubTopicId = null;
+
+    #[Url]
+    public string $searchQuery = '';
 
     public bool $isTakingFinalExam = false;
 
@@ -559,6 +564,23 @@ final class CourseLearningPage extends Page
 
         $this->practiceFile = null;
 
+        if (SystemSetting::isFeatureEnabled('notifikasi_jadwal_dan_penilaian')) {
+            $recipients = collect();
+            if ($course->lecturers->isNotEmpty()) {
+                $recipients = $recipients->merge($course->lecturers);
+            }
+            if ($schedule?->dosen !== null && ! $recipients->contains('id', $schedule->dosen->id)) {
+                $recipients->push($schedule->dosen);
+            }
+            if ($recipients->isNotEmpty()) {
+                Notification::make()
+                    ->title('Laporan Praktik Mandiri Taruna Baru')
+                    ->body("Taruna {$taruna->name} (NIT: {$taruna->identity_number}) mengunggah laporan praktik untuk sub-topik: {$subTopic->title} ({$cohort->name}).")
+                    ->icon('heroicon-o-document-arrow-up')
+                    ->sendToDatabase($recipients);
+            }
+        }
+
         Notification::make()
             ->title('Laporan Praktik Berhasil Dikirim')
             ->body('Hasil praktik Anda telah tersimpan dan menunggu evaluasi/penilaian dari Dosen Pengampu.')
@@ -570,6 +592,7 @@ final class CourseLearningPage extends Page
     {
         $taruna = auth()->user();
         $cohort = $this->cohort;
+        $course = $this->course;
         $subTopic = $this->selectedSubTopic;
         $quiz = $subTopic?->quiz()->where('is_published', true)->with('questions')->first();
 
@@ -731,6 +754,14 @@ final class CourseLearningPage extends Page
                 ->warning()
                 ->send();
         } else {
+            if ($course !== null && SystemSetting::isFeatureEnabled('notifikasi_jadwal_dan_penilaian') && $course->lecturers->isNotEmpty()) {
+                Notification::make()
+                    ->title('Jawaban Esai Kuis Menunggu Koreksi')
+                    ->body("Taruna {$taruna->name} (NIT: {$taruna->identity_number}) telah menyelesaikan kuis {$quiz->title} ({$cohort->name}) dan memerlukan koreksi esai.")
+                    ->icon('heroicon-o-pencil-square')
+                    ->sendToDatabase($course->lecturers);
+            }
+
             Notification::make()
                 ->title('Kuis Berhasil Dikirim')
                 ->body("Nilai Pilihan Ganda: {$gradedAttempt->auto_score}. Jawaban esai Anda sedang menunggu penilaian dari Dosen Pengampu.")
@@ -867,6 +898,14 @@ final class CourseLearningPage extends Page
 
         $gradingService->gradeFinalExamAttempt($attempt);
 
+        if (SystemSetting::isFeatureEnabled('notifikasi_jadwal_dan_penilaian') && $course->lecturers->isNotEmpty()) {
+            Notification::make()
+                ->title('Ujian Akhir Taruna Siap Dievaluasi')
+                ->body("Taruna {$taruna->name} (NIT: {$taruna->identity_number}) telah mengumpulkan Ujian Akhir {$course->title} ({$cohort->name}).")
+                ->icon('heroicon-o-academic-cap')
+                ->sendToDatabase($course->lecturers);
+        }
+
         $this->examMcAnswers = [];
         $this->examEssayAnswers = [];
         $this->examPracticeFile = null;
@@ -877,6 +916,129 @@ final class CourseLearningPage extends Page
             ->body('Jawaban dan berkas ujian akhir Anda telah tersimpan. Nilai kelulusan akhir akan diumumkan setelah seluruh komponen dievaluasi.')
             ->success()
             ->send();
+    }
+
+    /**
+     * @return Collection<int, array{sub_topic_id: int, sub_topic_title: string, topic_title: string, match_type: string, snippet: string, illustration_count: int}>
+     */
+    public function getSearchResultsProperty(): Collection
+    {
+        $query = mb_trim($this->searchQuery);
+        if ($query === '' || ! SystemSetting::isFeatureEnabled('pencarian_materi_stcw_imo')) {
+            return new Collection;
+        }
+
+        $course = $this->course;
+        if ($course === null) {
+            return new Collection;
+        }
+
+        /** @var Collection<int, array{sub_topic_id: int, sub_topic_title: string, topic_title: string, match_type: string, snippet: string, illustration_count: int}> $results */
+        $results = new Collection;
+        $lowerQuery = mb_strtolower($query);
+
+        foreach ($course->topics as $topic) {
+            foreach ($topic->subTopics as $subTopic) {
+                $matched = false;
+                $matchType = 'Judul Sub-Topik';
+                $snippet = '';
+
+                if (str_contains(mb_strtolower($subTopic->title), $lowerQuery)) {
+                    $matched = true;
+                    $snippet = $subTopic->title;
+                } elseif ($subTopic->learningMaterial !== null) {
+                    $matContent = $subTopic->learningMaterial->structured_content ?? '';
+                    $pos = mb_stripos($matContent, $query);
+                    if ($pos !== false) {
+                        $matched = true;
+                        $matchType = 'Konten Teori STCW';
+                        $start = max(0, $pos - 40);
+                        $snippet = '...'.mb_substr($matContent, $start, 100).'...';
+                    } else {
+                        foreach ($subTopic->learningMaterial->illustrations as $illust) {
+                            if (str_contains(mb_strtolower($illust->caption ?? ''), $lowerQuery)) {
+                                $matched = true;
+                                $matchType = 'Ilustrasi / Diagram Teknis';
+                                $snippet = (string) $illust->caption;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if ($matched) {
+                    $results->push([
+                        'sub_topic_id' => $subTopic->id,
+                        'sub_topic_title' => $subTopic->title,
+                        'topic_title' => $topic->title,
+                        'match_type' => $matchType,
+                        'snippet' => $snippet,
+                        'illustration_count' => $subTopic->learningMaterial?->illustrations?->count() ?? 0,
+                    ]);
+                }
+            }
+        }
+
+        return $results;
+    }
+
+    public function selectSearchResult(int $subTopicId): void
+    {
+        $this->selectSubTopic($subTopicId);
+        $this->searchQuery = '';
+    }
+
+    /**
+     * @return Collection<int, mixed>
+     */
+    public function getQuizQuestions(Quiz $quiz): Collection
+    {
+        $questions = $quiz->questions;
+        $tarunaId = auth()->id() ?? 0;
+
+        if (SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $quiz->shuffle_questions) {
+            $questions = $questions->sortBy(fn ($q): int => crc32($tarunaId.'_quiz_'.$quiz->id.'_'.$q->id))->values();
+        }
+
+        return $questions;
+    }
+
+    /**
+     * @return Collection<int, mixed>
+     */
+    public function getFinalExamQuestions(FinalExam $exam): Collection
+    {
+        $questions = $exam->questions;
+        $tarunaId = auth()->id() ?? 0;
+
+        if (SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $exam->shuffle_questions) {
+            $questions = $questions->sortBy(fn ($q): int => crc32($tarunaId.'_exam_'.$exam->id.'_'.$q->id))->values();
+        }
+
+        return $questions;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getQuestionOptions(mixed $question, Quiz|FinalExam $assessment): array
+    {
+        /** @var array<string, string> $options */
+        $options = $question->options ?? [];
+        $tarunaId = auth()->id() ?? 0;
+
+        if (SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $assessment->shuffle_options && count($options) > 1) {
+            $keys = array_keys($options);
+            usort($keys, fn (string $a, string $b): int => crc32($tarunaId.'_opt_'.$question->id.'_'.$a) <=> crc32($tarunaId.'_opt_'.$question->id.'_'.$b));
+            $shuffled = [];
+            foreach ($keys as $k) {
+                $shuffled[$k] = $options[$k];
+            }
+
+            return $shuffled;
+        }
+
+        return $options;
     }
 
     private function initializeFirstCourseAndSubTopic(Cohort $cohort, User $taruna, SubTopicUnlockService $unlockService): void

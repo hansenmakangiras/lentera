@@ -98,6 +98,14 @@ final class FinalExamForm
                         Toggle::make('is_published')
                             ->label('Publikasikan Ujian Akhir ke Taruna')
                             ->default(true),
+                        Toggle::make('shuffle_questions')
+                            ->label('Acak Urutan Soal Ujian')
+                            ->helperText('Urutan butir soal ujian akhir akan diacak otomatis saat dikerjakan taruna.')
+                            ->default(false),
+                        Toggle::make('shuffle_options')
+                            ->label('Acak Urutan Pilihan Jawaban')
+                            ->helperText('Opsi pilihan ganda ujian akhir akan diacak untuk menjaga integritas asesmen.')
+                            ->default(false),
                     ]),
                     Textarea::make('description')
                         ->label('Deskripsi / Ketentuan Umum Ujian Akhir')

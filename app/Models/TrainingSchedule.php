@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -109,6 +110,14 @@ final class TrainingSchedule extends Model
     public function overrideByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'override_by');
+    }
+
+    /**
+     * @return HasMany<SessionAttendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(SessionAttendance::class, 'training_schedule_id');
     }
 
     public function getStartTimeAttribute(): mixed

@@ -19,4 +19,6 @@ Route::middleware('auth')->group(function (): void {
         ->name('report.assessment.print');
     Route::get('/taruna/cetak/logbook/{cohort}', [FormalReportPrintController::class, 'logbookSummary'])
         ->name('report.logbook.print');
+    Route::get('/admin/cetak/rekap-nilai-kolektif/{cohort}', [FormalReportPrintController::class, 'cohortGradeSheet'])
+        ->name('report.cohort.grades.print');
 });

@@ -166,6 +166,14 @@ final class QuizForm
                         Toggle::make('is_published')
                             ->label('Publikasikan Kuis ke Taruna')
                             ->default(true),
+                        Toggle::make('shuffle_questions')
+                            ->label('Acak Urutan Soal')
+                            ->helperText('Urutan butir soal kuis akan diacak otomatis saat dikerjakan taruna.')
+                            ->default(false),
+                        Toggle::make('shuffle_options')
+                            ->label('Acak Urutan Pilihan Jawaban')
+                            ->helperText('Opsi pilihan ganda akan diacak untuk mencegah kecurangan evaluasi.')
+                            ->default(false),
                     ]),
                     Textarea::make('description')
                         ->label('Petunjuk / Deskripsi Kuis')

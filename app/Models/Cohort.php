@@ -80,6 +80,30 @@ final class Cohort extends Model
     }
 
     /**
+     * @return HasMany<CohortAnnouncement, $this>
+     */
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(CohortAnnouncement::class)->orderByDesc('published_at');
+    }
+
+    /**
+     * @return HasMany<SessionAttendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(SessionAttendance::class);
+    }
+
+    /**
+     * @return HasMany<TarunaDocumentChecklist, $this>
+     */
+    public function documentChecklists(): HasMany
+    {
+        return $this->hasMany(TarunaDocumentChecklist::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

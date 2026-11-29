@@ -165,6 +165,132 @@
                 </div>
             </section>
 
+            {{-- Feature Toggle: Cohort Announcements Banner --}}
+            @if (\App\Models\SystemSetting::isFeatureEnabled('pengumuman_angkatan'))
+                @php
+                    $courseAnnouncements = \App\Models\CohortAnnouncement::query()
+                        ->where('cohort_id', $cohort->id)
+                        ->active()
+                        ->orderByRaw("CASE priority WHEN 'mendesak' THEN 1 WHEN 'penting' THEN 2 ELSE 3 END")
+                        ->get();
+                @endphp
+                @if ($courseAnnouncements->isNotEmpty())
+                    <div class="space-y-3">
+                        @foreach ($courseAnnouncements as $announcement)
+                            @php
+                                $isUrgent = $announcement->priority->value === 'mendesak';
+                                $isImportant = $announcement->priority->value === 'penting';
+                                $annBg = $isUrgent
+                                    ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-900/50 dark:text-rose-200'
+                                    : ($isImportant
+                                        ? 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900/50 dark:text-amber-200'
+                                        : 'bg-[#EFF4FF] border-[#DCE9FF] text-[#001026] dark:bg-[#071426] dark:border-[#1E3555] dark:text-[#D6E3FC]');
+                                $badgeStyle = $isUrgent
+                                    ? 'bg-rose-600 text-white'
+                                    : ($isImportant ? 'bg-amber-500 text-slate-900 font-bold' : 'bg-[#0B2545] text-white dark:bg-[#FFC665] dark:text-[#432C00]');
+                            @endphp
+                            <div class="rounded-xl border p-4 shadow-sm {{ $annBg }} flex items-start gap-3.5">
+                                <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider shrink-0 mt-0.5 {{ $badgeStyle }}">
+                                    {{ $announcement->priority->getLabel() }}
+                                </span>
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <h4 class="font-display text-sm font-bold truncate">
+                                            {{ $announcement->title }}
+                                        </h4>
+                                        <span class="text-[11px] opacity-75 font-mono">
+                                            {{ $announcement->published_at->translatedFormat('d M Y') }}
+                                        </span>
+                                    </div>
+                                    <div class="text-xs prose dark:prose-invert max-w-none leading-relaxed opacity-90">
+                                        {!! $announcement->content !!}
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            @endif
+
+            {{-- Feature Toggle: STCW / IMO Quick Search Bar --}}
+            @if (\App\Models\SystemSetting::isFeatureEnabled('pencarian_materi_stcw_imo'))
+                <div class="rounded-xl border border-[#DCE9FF] dark:border-[#1E3555] bg-white dark:bg-[#0B1A2E] p-4 shadow-sm space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#395F95] dark:text-[#FFC665]">
+                                <x-heroicon-m-magnifying-glass class="w-4 h-4" />
+                            </div>
+                            <input
+                                type="text"
+                                wire:model.live.debounce.300ms="searchQuery"
+                                placeholder="Pencarian Cepat Materi & Diagram Maritim STCW / IMO (contoh: SOLAS, Kaidah 15, EPIRB, Lifebuoy)..."
+                                class="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-[#DCE9FF] dark:border-[#1E3555] bg-[#EFF4FF]/70 dark:bg-[#071426] text-[#001026] dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-[#395F95] dark:focus:ring-[#FFC665] transition-all"
+                            />
+                            @if (filled($this->searchQuery))
+                                <button
+                                    type="button"
+                                    wire:click="$set('searchQuery', '')"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                                >
+                                    <x-heroicon-m-x-circle class="w-4 h-4" />
+                                </button>
+                            @endif
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 text-[11px] font-semibold text-[#44474E] dark:text-[#94B8E8]">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EFF4FF] dark:bg-[#071426] border border-[#DCE9FF] dark:border-[#1E3555]">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span>Pencarian Cepat STCW Aktif</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- Search Results Dropdown / Panel --}}
+                    @if (filled($this->searchQuery))
+                        <div class="pt-2 border-t border-[#E5EEFF] dark:border-[#1E3555] space-y-2">
+                            <div class="flex items-center justify-between text-xs font-bold text-[#001026] dark:text-white">
+                                <span>Hasil Temuan Modul ({{ $this->searchResults->count() }} Sub-Topik Ditemukan):</span>
+                                <span class="text-[11px] font-normal text-slate-500">Kata kunci: &ldquo;{{ $this->searchQuery }}&rdquo;</span>
+                            </div>
+
+                            @if ($this->searchResults->isEmpty())
+                                <div class="py-4 text-center text-xs text-slate-500 dark:text-slate-400 bg-[#EFF4FF]/50 dark:bg-[#071426]/50 rounded-lg">
+                                    Tidak ditemukan modul teori, istilah regulasi, atau ilustrasi maritim yang cocok dengan kata kunci tersebut.
+                                </div>
+                            @else
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                                    @foreach ($this->searchResults as $res)
+                                        <div
+                                            wire:click="selectSearchResult({{ $res['sub_topic_id'] }})"
+                                            class="p-3 rounded-lg border border-[#DCE9FF] dark:border-[#1E3555] bg-[#EFF4FF]/50 hover:bg-[#DCE9FF] dark:bg-[#071426] dark:hover:bg-[#132032] transition-colors cursor-pointer group space-y-1"
+                                        >
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#395F95] dark:text-[#FFC665]">
+                                                    {{ $res['topic_title'] }}
+                                                </span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#0B1A2E] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                                                    {{ $res['match_type'] }}
+                                                </span>
+                                            </div>
+                                            <div class="font-bold text-xs text-[#001026] dark:text-white group-hover:text-[#395F95] dark:group-hover:text-[#FFC665]">
+                                                {{ $res['sub_topic_title'] }} &rarr;
+                                            </div>
+                                            <div class="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
+                                                {{ $res['snippet'] }}
+                                            </div>
+                                            @if ($res['illustration_count'] > 0)
+                                                <div class="text-[10px] text-amber-700 dark:text-amber-400 font-semibold pt-0.5">
+                                                    &bull; Menyertakan {{ $res['illustration_count'] }} Ilustrasi Teknis
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             {{-- Main Workspace Grid: Left Syllabus Tree / Right Reader & Assessment --}}
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {{-- Left Column: Syllabus Tree + Quick Cadet Card --}}
@@ -563,7 +689,8 @@
                                             </div>
                                         @endif
 
-                                        @foreach ($finalExam->questions as $qIndex => $question)
+                                        @php $finalExamQuestions = $this->getFinalExamQuestions($finalExam); @endphp
+                                        @foreach ($finalExamQuestions as $qIndex => $question)
                                             <div
                                                 id="exam-q-{{ $qIndex + 1 }}"
                                                 data-exam-q="{{ $question->id }}"
@@ -599,7 +726,8 @@
 
                                                 @if ($question->question_type === \App\Enums\QuestionType::MultipleChoice)
                                                     <div class="space-y-2">
-                                                        @foreach ($question->options ?? [] as $optKey => $optVal)
+                                                        @php $examOptions = $this->getQuestionOptions($question, $finalExam); @endphp
+                                                        @foreach ($examOptions as $optKey => $optVal)
                                                             <label class="flex items-start gap-3 p-3 rounded-xl border border-[#E5EEFF] dark:border-[#1E3555] bg-[#F8F9FF] dark:bg-[#071426] hover:bg-[#EFF4FF] dark:hover:bg-[#0E223D] cursor-pointer text-xs transition-colors">
                                                                 <input
                                                                     type="radio"
@@ -655,7 +783,7 @@
                                             </div>
 
                                             <div class="grid grid-cols-5 gap-1.5 p-2 rounded-lg bg-[#EFF4FF] dark:bg-[#071426] max-h-60 overflow-y-auto tabular-nums">
-                                                @foreach ($finalExam->questions as $qIndex => $question)
+                                                @foreach ($finalExamQuestions as $qIndex => $question)
                                                     <button
                                                         type="button"
                                                         @click="scrollToQ({{ $qIndex + 1 }})"
@@ -1283,7 +1411,8 @@
                                             class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start"
                                         >
                                             <div class="xl:col-span-8 space-y-4">
-                                                @foreach ($quiz->questions as $qIdx => $question)
+                                                @php $quizQuestions = $this->getQuizQuestions($quiz); @endphp
+                                                @foreach ($quizQuestions as $qIdx => $question)
                                                     <div
                                                         id="quiz-q-{{ $qIdx + 1 }}"
                                                         data-quiz-q="{{ $question->id }}"
@@ -1305,7 +1434,8 @@
 
                                                         @if ($question->question_type === \App\Enums\QuestionType::MultipleChoice)
                                                             <div class="space-y-2 mt-1">
-                                                                @foreach ($question->options ?? [] as $optKey => $optVal)
+                                                                @php $questionOptions = $this->getQuestionOptions($question, $quiz); @endphp
+                                                                @foreach ($questionOptions as $optKey => $optVal)
                                                                     <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#E5EEFF] dark:border-[#1E3555] bg-[#F8F9FF] dark:bg-[#071426] hover:bg-[#EFF4FF] dark:hover:bg-[#0E223D] cursor-pointer text-xs transition-colors">
                                                                         <input
                                                                             type="radio"
@@ -1350,7 +1480,7 @@
                                                     </div>
 
                                                     <div class="grid grid-cols-5 gap-1.5 p-2 rounded-lg bg-[#EFF4FF] dark:bg-[#071426] max-h-52 overflow-y-auto tabular-nums">
-                                                        @foreach ($quiz->questions as $qIdx => $question)
+                                                        @foreach ($quizQuestions as $qIdx => $question)
                                                             <button
                                                                 type="button"
                                                                 @click="scrollToQ({{ $qIdx + 1 }})"

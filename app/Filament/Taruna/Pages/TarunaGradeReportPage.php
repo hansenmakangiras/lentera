@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Taruna\Pages;
 
 use App\Models\CourseGrade;
+use App\Models\TarunaDocumentChecklist;
 use App\Models\User;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -59,6 +60,23 @@ final class TarunaGradeReportPage extends Page
 
         return CourseGrade::query()
             ->with(['cohort.trainingProgram', 'course'])
+            ->where('user_id', $taruna->id)
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, TarunaDocumentChecklist>
+     */
+    public function getDocumentsProperty(): Collection
+    {
+        $taruna = auth()->user();
+
+        if (! $taruna instanceof User) {
+            return new Collection;
+        }
+
+        return TarunaDocumentChecklist::query()
+            ->with(['cohort', 'verifier'])
             ->where('user_id', $taruna->id)
             ->get();
     }
