@@ -179,6 +179,12 @@ final class ManageSystemSettings extends Page
         $setting = SystemSetting::get();
         $setting->update($state);
 
+        activity('pengaturan_sistem')
+            ->causedBy(auth()->user())
+            ->performedOn($setting)
+            ->withProperties($state)
+            ->log('Pembaruan konfigurasi toggle pengaturan sistem LENTERA.');
+
         Notification::make()
             ->title('Pengaturan Sistem Berhasil Disimpan')
             ->body('Konfigurasi toggle fitur maritim telah diperbarui dan langsung aktif.')
@@ -205,6 +211,12 @@ final class ManageSystemSettings extends Page
 
         $setting = SystemSetting::get();
         $setting->update($defaults);
+
+        activity('pengaturan_sistem')
+            ->causedBy(auth()->user())
+            ->performedOn($setting)
+            ->withProperties($defaults)
+            ->log('Reset seluruh konfigurasi toggle pengaturan sistem ke default.');
 
         $this->form->fill($setting->fresh()?->attributesToArray() ?? $defaults);
 

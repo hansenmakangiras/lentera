@@ -152,7 +152,18 @@ final class QuizGradingsTable
                             }
                         }
 
-                        $gradingService->gradeQuizAttempt($record, auth()->user());
+                        $gradedAttempt = $gradingService->gradeQuizAttempt($record, auth()->user());
+
+                        activity('koreksi_esai')
+                            ->causedBy(auth()->user())
+                            ->performedOn($gradedAttempt)
+                            ->withProperties([
+                                'quiz_id' => $gradedAttempt->quiz_id,
+                                'taruna_id' => $gradedAttempt->user_id,
+                                'total_score' => $gradedAttempt->total_score,
+                                'is_passed' => $gradedAttempt->is_passed,
+                            ])
+                            ->log("Koreksi esai kuis {$gradedAttempt->quiz?->title} taruna {$gradedAttempt->taruna?->name}: Skor total {$gradedAttempt->total_score} (".($gradedAttempt->is_passed ? 'LULUS' : 'REMEDIAL').').');
 
                         Notification::make()
                             ->title('Koreksi Esai Disimpan')

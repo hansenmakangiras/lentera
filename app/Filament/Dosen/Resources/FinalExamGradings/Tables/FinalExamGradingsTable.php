@@ -183,7 +183,18 @@ final class FinalExamGradingsTable
                             }
                         }
 
-                        $gradingService->gradeFinalExamAttempt($record, auth()->user());
+                        $gradedExam = $gradingService->gradeFinalExamAttempt($record, auth()->user());
+
+                        activity('penilaian_ujian')
+                            ->causedBy(auth()->user())
+                            ->performedOn($gradedExam)
+                            ->withProperties([
+                                'exam_id' => $gradedExam->final_exam_id,
+                                'taruna_id' => $gradedExam->user_id,
+                                'total_score' => $gradedExam->total_score,
+                                'is_passed' => $gradedExam->is_passed,
+                            ])
+                            ->log("Penilaian ujian akhir {$gradedExam->finalExam?->title} taruna {$gradedExam->taruna?->name}: Skor total {$gradedExam->total_score} (".($gradedExam->is_passed ? 'LULUS' : 'TIDAK LULUS').').');
 
                         Notification::make()
                             ->title('Penilaian Ujian Akhir Selesai')

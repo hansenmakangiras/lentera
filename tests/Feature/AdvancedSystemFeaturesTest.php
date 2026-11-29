@@ -23,6 +23,7 @@ use App\Models\CourseGrade;
 use App\Models\Facility;
 use App\Models\LearningMaterial;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\SessionAttendance;
 use App\Models\SubTopic;
@@ -33,6 +34,7 @@ use App\Models\TrainingProgram;
 use App\Models\TrainingSchedule;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Spatie\Activitylog\Models\Activity;
 
 use function Pest\Livewire\livewire;
 
@@ -288,4 +290,68 @@ test('questions and options randomization helper works deterministically when en
     $shuffledOpts = $page->getQuestionOptions($firstQ, $quiz);
 
     expect($shuffledOpts)->toHaveCount(4);
+});
+
+test('system settings change records activity log for audit trail', function (): void {
+    $this->actingAs($this->superadmin);
+
+    livewire(ManageSystemSettings::class)
+        ->assertSuccessful()
+        ->set('data.pencarian_materi_stcw_imo', false)
+        ->call('save')
+        ->assertNotified();
+
+    $log = Activity::query()
+        ->where('log_name', 'pengaturan_sistem')
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->description)->toContain('Pembaruan konfigurasi toggle pengaturan sistem');
+});
+
+test('stcw competency mapping and quiz attempt history are displayed on learning page', function (): void {
+    $this->schedule->update([
+        'unlock_at' => now()->subHours(2),
+        'is_override_unlocked' => true,
+    ]);
+
+    $this->course->update([
+        'stcw_competence_code' => 'STCW A-VI/1-1',
+        'imo_model_course_ref' => 'IMO Model Course 1.19',
+    ]);
+
+    $quiz = Quiz::query()->create([
+        'course_id' => $this->course->id,
+        'sub_topic_id' => $this->subTopic->id,
+        'title' => 'Kuis Evaluasi PST',
+        'passing_grade' => 70,
+        'duration_minutes' => 20,
+        'is_published' => true,
+    ]);
+
+    QuizAttempt::query()->create([
+        'quiz_id' => $quiz->id,
+        'cohort_id' => $this->cohort->id,
+        'user_id' => $this->taruna->id,
+        'attempt_number' => 1,
+        'auto_score' => 60.00,
+        'total_score' => 60.00,
+        'is_passed' => false,
+        'started_at' => now()->subMinutes(10),
+        'submitted_at' => now(),
+    ]);
+
+    $this->actingAs($this->taruna);
+
+    livewire(CourseLearningPage::class, [
+        'selectedCohortId' => $this->cohort->id,
+        'selectedCourseId' => $this->course->id,
+    ])
+        ->assertSuccessful()
+        ->assertSee('Standar Kompetensi: STCW A-VI/1-1')
+        ->assertSee('IMO Model Course: IMO Model Course 1.19')
+        ->assertSee('Riwayat Percobaan')
+        ->assertSee('Status Remedial Kuis')
+        ->assertSee('REMEDIAL');
 });

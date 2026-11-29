@@ -653,7 +653,7 @@ final class CourseLearningPage extends Page
             ? CarbonImmutable::parse($this->quizStartedAt, 'Asia/Makassar')
             : $now;
 
-        if ($quiz->duration_minutes > 0 && $this->quizStartedAt !== null && $now->gt($startedAt->addMinutes($quiz->duration_minutes))) {
+        if (SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $quiz->duration_minutes > 0 && $this->quizStartedAt !== null && $now->gt($startedAt->addMinutes($quiz->duration_minutes))) {
             $this->quizMcAnswers = [];
             $this->quizEssayAnswers = [];
             $this->quizStartedAt = null;
@@ -820,7 +820,7 @@ final class CourseLearningPage extends Page
             ? CarbonImmutable::parse($this->examStartedAt, 'Asia/Makassar')
             : $now;
 
-        if ($finalExam->duration_minutes > 0 && $this->examStartedAt !== null && $now->gt($startedAt->addMinutes($finalExam->duration_minutes))) {
+        if (SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $finalExam->duration_minutes > 0 && $this->examStartedAt !== null && $now->gt($startedAt->addMinutes($finalExam->duration_minutes))) {
             $this->resetAssessmentState();
 
             Notification::make()

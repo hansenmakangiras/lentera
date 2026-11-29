@@ -28,10 +28,12 @@ final class ActivityLogsTable
                     ->badge()
                     ->color(fn (?string $state): string => match ($state) {
                         'created' => 'primary',
-                        'updated' => 'warning',
+                        'updated', 'reschedule_jadwal' => 'warning',
                         'deleted' => 'danger',
                         'override_unlock' => 'success',
                         'import' => 'info',
+                        'penilaian', 'koreksi_esai', 'penilaian_ujian' => 'success',
+                        'pengaturan_sistem' => 'gray',
                         default => 'gray',
                     }),
                 TextColumn::make('description')
@@ -54,6 +56,11 @@ final class ActivityLogsTable
                         'deleted' => 'Deleted (Dihapus)',
                         'override_unlock' => 'Override Unlock (Buka Paksa)',
                         'import' => 'Import (Impor Kalender)',
+                        'penilaian' => 'Penilaian Praktik',
+                        'koreksi_esai' => 'Koreksi Esai Kuis',
+                        'penilaian_ujian' => 'Penilaian Ujian Akhir',
+                        'pengaturan_sistem' => 'Pengaturan Sistem',
+                        'reschedule_jadwal' => 'Reschedule Kalender Diklat',
                     ]),
             ])
             ->recordActions([

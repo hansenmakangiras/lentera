@@ -157,9 +157,9 @@
                     </div>
 
                     <form wire:submit.prevent="saveAttendance" class="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-                        @if ($selSchedule->cohort?->tarunas->isEmpty())
+                        @if ($this->activeTarunas->isEmpty())
                             <div class="text-center py-6 text-sm text-slate-500">
-                                Belum ada taruna yang terdaftar pada angkatan ini.
+                                Belum ada taruna aktif yang terdaftar pada angkatan ini.
                             </div>
                         @else
                             <table class="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
@@ -171,7 +171,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                    @foreach ($selSchedule->cohort->tarunas as $idx => $taruna)
+                                    @foreach ($this->activeTarunas as $idx => $taruna)
                                         <tr>
                                             <td class="px-3 py-3">
                                                 <div class="font-bold text-slate-900 dark:text-white">

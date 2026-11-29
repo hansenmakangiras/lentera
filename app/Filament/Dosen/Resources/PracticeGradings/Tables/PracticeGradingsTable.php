@@ -167,6 +167,17 @@ final class PracticeGradingsTable
                             $gradingService->recalculateCourseGrade($record->cohort, $course, $record->taruna);
                         }
 
+                        activity('penilaian')
+                            ->causedBy($grader)
+                            ->performedOn($record)
+                            ->withProperties([
+                                'taruna_id' => $record->user_id,
+                                'sub_topic_id' => $record->sub_topic_id,
+                                'score' => $score,
+                                'is_passed' => $isPassed,
+                            ])
+                            ->log("Penilaian laporan praktik {$record->subTopic?->title} taruna {$record->taruna?->name}: Nilai {$score} (".($isPassed ? 'LULUS' : 'TIDAK LULUS').').');
+
                         Notification::make()
                             ->title('Nilai Praktik Berhasil Disimpan')
                             ->body("Nilai praktik taruna {$record->taruna?->name} telah diperbarui menjadi {$score} (".($isPassed ? 'LULUS' : 'TIDAK LULUS').').')

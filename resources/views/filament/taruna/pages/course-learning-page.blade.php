@@ -63,6 +63,18 @@
                         <h2 class="font-display text-xl sm:text-2xl font-extrabold text-[#001026] dark:text-white tracking-tight mt-0.5">
                             {{ $course->title }}
                         </h2>
+                        @if (\App\Models\SystemSetting::isFeatureEnabled('pemetaan_kompetensi_stcw_imo'))
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#DCE9FF] dark:bg-[#1E3555] text-[#001026] dark:text-[#D5E3FF] text-[10px] font-bold tracking-wide">
+                                    <x-heroicon-m-shield-check class="w-3.5 h-3.5 text-primary-600 dark:text-[#FFC665]" />
+                                    Standar Kompetensi: {{ $course->stcw_competence_code ?: 'STCW A-VI/1 (Resolusi MSC.560(108))' }}
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                                    <x-heroicon-m-academic-cap class="w-3.5 h-3.5 text-amber-500" />
+                                    IMO Model Course: {{ $course->imo_model_course_ref ?: 'IMO Model Course 1.19' }}
+                                </span>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
@@ -492,7 +504,7 @@
                                     </div>
 
                                     @if ($existingExamAttempt === null || ($existingExamAttempt->is_passed !== true && $existingExamAttempt->grading_status !== \App\Enums\GradingStatus::PendingReview))
-                                        @if ($examDurationMin > 0 && $examDeadlineIso !== null)
+                                        @if (\App\Models\SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && $examDurationMin > 0 && $examDeadlineIso !== null)
                                             <div
                                                 wire:key="exam-timer-{{ $finalExam->id }}-{{ $examStartedAt }}"
                                                 x-data="{
@@ -936,6 +948,12 @@
                                     <h2 class="font-display text-2xl font-extrabold text-[#001026] dark:text-white tracking-tight">
                                         {{ $subTopic->title }}
                                     </h2>
+                                    @if (\App\Models\SystemSetting::isFeatureEnabled('pemetaan_kompetensi_stcw_imo'))
+                                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#EFF4FF] dark:bg-[#071426] border border-[#DCE9FF] dark:border-[#1E3555] text-[11px] font-semibold text-[#395F95] dark:text-[#94B8E8] mt-2">
+                                            <x-heroicon-m-bookmark-square class="w-3.5 h-3.5 text-[#395F95] dark:text-[#FFC665]" />
+                                            <span>Capaian KUP STCW: <strong>Sub-Topik {{ $subTopic->code }}</strong> — {{ $course->stcw_competence_code ?: 'Kecakapan Standar Maritim Internasional' }}</span>
+                                        </div>
+                                    @endif
                                 </div>
 
                                 {{-- Structured Content --}}
@@ -1235,11 +1253,13 @@
                                 @php
                                     $quiz = $subTopic->quiz;
                                     $lqa = $statusInfo['latest_quiz_attempt'] ?? null;
-                                    $attemptsUsed = \App\Models\QuizAttempt::query()
+                                    $attemptsList = \App\Models\QuizAttempt::query()
                                         ->where('quiz_id', $quiz->id)
                                         ->where('cohort_id', $cohort->id)
                                         ->where('user_id', auth()->id())
-                                        ->count();
+                                        ->orderByDesc('attempt_number')
+                                        ->get();
+                                    $attemptsUsed = $attemptsList->count();
                                     $quizLockedFromAttempt = ($lqa?->is_passed === true)
                                         || ($lqa?->grading_status === \App\Enums\GradingStatus::PendingReview)
                                         || ($quiz->max_attempts > 0 && $attemptsUsed >= $quiz->max_attempts);
@@ -1283,7 +1303,7 @@
                                             </p>
                                         </div>
 
-                                        @if (! $quizLockedFromAttempt && $quizDurationMin > 0 && $quizDeadlineIso !== null)
+                                        @if (\App\Models\SystemSetting::isFeatureEnabled('bank_soal_acak_dan_timer') && ! $quizLockedFromAttempt && $quizDurationMin > 0 && $quizDeadlineIso !== null)
                                             <div
                                                 wire:key="quiz-timer-{{ $quiz->id }}-{{ $quizStartedAt }}"
                                                 x-data="{
@@ -1323,6 +1343,70 @@
                                             </div>
                                         @endif
                                     </div>
+
+                                    @if (\App\Models\SystemSetting::isFeatureEnabled('riwayat_kuis_dan_remedial') && $attemptsList->isNotEmpty())
+                                        <div class="rounded-xl border border-[#DCE9FF] dark:border-[#1E3555] bg-white dark:bg-[#0B1A2E] p-4 shadow-sm space-y-3">
+                                            <div class="flex items-center justify-between">
+                                                <h4 class="text-xs font-bold uppercase tracking-wider text-[#395F95] dark:text-[#FFC665] flex items-center gap-1.5">
+                                                    <x-heroicon-m-clock class="w-4 h-4" />
+                                                    Riwayat Percobaan & Status Remedial Kuis
+                                                </h4>
+                                                <span class="text-[11px] text-[#44474E] dark:text-[#94B8E8]">
+                                                    Passing Grade: <strong class="text-slate-900 dark:text-white font-mono">{{ $quiz->passing_grade }}</strong>
+                                                </span>
+                                            </div>
+                                            <div class="overflow-x-auto">
+                                                <table class="w-full text-left text-xs">
+                                                    <thead class="bg-[#EFF4FF] dark:bg-[#071426] text-[#44474E] dark:text-[#94B8E8] uppercase text-[10px] font-bold">
+                                                        <tr>
+                                                            <th class="px-3 py-2 rounded-l-lg">Percobaan</th>
+                                                            <th class="px-3 py-2">Waktu Selesai (WITA)</th>
+                                                            <th class="px-3 py-2">Skor PG</th>
+                                                            <th class="px-3 py-2">Skor Esai</th>
+                                                            <th class="px-3 py-2">Nilai Total</th>
+                                                            <th class="px-3 py-2 rounded-r-lg">Status Kelulusan</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                                        @foreach ($attemptsList as $att)
+                                                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                                                <td class="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
+                                                                    #{{ $att->attempt_number }}
+                                                                </td>
+                                                                <td class="px-3 py-2.5 text-[#44474E] dark:text-[#94B8E8] tabular-nums">
+                                                                    {{ $att->submitted_at ? \Carbon\CarbonImmutable::parse($att->submitted_at)->setTimezone('Asia/Makassar')->format('d M Y, H:i') : '-' }} WITA
+                                                                </td>
+                                                                <td class="px-3 py-2.5 tabular-nums text-slate-700 dark:text-slate-300">
+                                                                    {{ $att->auto_score !== null ? number_format((float) $att->auto_score, 1) : '-' }}
+                                                                </td>
+                                                                <td class="px-3 py-2.5 tabular-nums text-slate-700 dark:text-slate-300">
+                                                                    {{ $att->essay_score !== null ? number_format((float) $att->essay_score, 1) : ($att->grading_status === \App\Enums\GradingStatus::PendingReview ? 'Menunggu' : '-') }}
+                                                                </td>
+                                                                <td class="px-3 py-2.5 font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                                                                    {{ $att->total_score !== null ? number_format((float) $att->total_score, 1) : '-' }}
+                                                                </td>
+                                                                <td class="px-3 py-2.5">
+                                                                    @if ($att->is_passed === true)
+                                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                                                            LULUS
+                                                                        </span>
+                                                                    @elseif ($att->grading_status === \App\Enums\GradingStatus::PendingReview || $att->is_passed === null)
+                                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                                                            MENUNGGU KOREKSI
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">
+                                                                            REMEDIAL
+                                                                        </span>
+                                                                    @endif
+                                                                </td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    @endif
 
                                     @if ($quizLockedFromAttempt)
                                         @if ($lqa?->is_passed === true)

@@ -8,6 +8,7 @@ use App\Enums\AttendanceStatus;
 use App\Models\SessionAttendance;
 use App\Models\SystemSetting;
 use App\Models\TrainingSchedule;
+use App\Models\User;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Notifications\Notification;
@@ -18,6 +19,7 @@ use UnitEnum;
 
 /**
  * @property-read TrainingSchedule|null $selectedSchedule
+ * @property-read Collection<int, User> $activeTarunas
  */
 final class DosenSchedulePage extends Page
 {
@@ -90,7 +92,7 @@ final class DosenSchedulePage extends Page
             ->keyBy('user_id');
 
         $data = [];
-        foreach ($schedule->cohort->tarunas as $taruna) {
+        foreach ($this->getActiveTarunasProperty() as $taruna) {
             $prev = $existing->get($taruna->id);
             $data[$taruna->id] = [
                 'status' => $prev instanceof SessionAttendance ? $prev->status->value : AttendanceStatus::Hadir->value,
@@ -99,6 +101,24 @@ final class DosenSchedulePage extends Page
         }
 
         $this->attendanceData = $data;
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function getActiveTarunasProperty(): Collection
+    {
+        $schedule = $this->getSelectedScheduleProperty();
+
+        if (! $schedule instanceof TrainingSchedule || $schedule->cohort === null) {
+            return new Collection;
+        }
+
+        return $schedule->cohort->tarunas()
+            ->wherePivotIn('status', ['aktif', 'active'])
+            ->orderBy('identity_number')
+            ->orderBy('name')
+            ->get();
     }
 
     public function closeAttendanceModal(): void
@@ -140,6 +160,15 @@ final class DosenSchedulePage extends Page
                 ]
             );
         }
+
+        activity('presensi_sesi')
+            ->causedBy(auth()->user())
+            ->performedOn($schedule)
+            ->withProperties([
+                'schedule_id' => $schedule->id,
+                'attendees_count' => count($this->attendanceData),
+            ])
+            ->log("Pencatatan presensi kehadiran sesi {$schedule->title} ({$schedule->cohort->name}) untuk ".count($this->attendanceData).' taruna.');
 
         Notification::make()
             ->title('Presensi Sesi Berhasil Disimpan')

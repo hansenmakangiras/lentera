@@ -6,12 +6,14 @@ namespace App\Filament\Resources\TrainingSchedules\Pages;
 
 use App\Filament\Resources\TrainingSchedules\TrainingScheduleResource;
 use App\Models\SubTopic;
+use App\Models\SystemSetting;
 use App\Models\Topic;
 use App\Models\TrainingSchedule;
 use App\Services\ScheduleConflictService;
 use Carbon\CarbonImmutable;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 final class EditTrainingSchedule extends EditRecord
@@ -86,5 +88,56 @@ final class EditTrainingSchedule extends EditRecord
         }
 
         return $data;
+    }
+
+    /**
+     * @param  TrainingSchedule  $record
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $oldStart = $record->waktu_mulai->toDateTimeString();
+        $oldEnd = $record->waktu_selesai->toDateTimeString();
+
+        $record->update($data);
+
+        $record->refresh();
+        $wasRescheduled = ($oldStart !== $record->waktu_mulai->toDateTimeString())
+            || ($oldEnd !== $record->waktu_selesai->toDateTimeString());
+
+        if ($wasRescheduled) {
+            $cohortName = $record->cohort->name;
+
+            activity('reschedule_jadwal')
+                ->causedBy(auth()->user())
+                ->performedOn($record)
+                ->withProperties([
+                    'waktu_mulai' => $record->waktu_mulai->toDateTimeString(),
+                    'waktu_selesai' => $record->waktu_selesai->toDateTimeString(),
+                    'unlock_at' => $record->unlock_at?->toDateTimeString(),
+                ])
+                ->log("Reschedule jadwal sesi {$record->title} ({$cohortName}) ke ".$record->waktu_mulai->format('d/m/Y H:i').' WITA.');
+
+            if (SystemSetting::isFeatureEnabled('reschedule_kalender_otomatis')) {
+                if ($record->unlock_at === null || $oldStart !== $record->waktu_mulai->toDateTimeString()) {
+                    $record->updateQuietly(['unlock_at' => $record->waktu_mulai]);
+                }
+
+                $subsequentSchedules = TrainingSchedule::query()
+                    ->where('cohort_id', $record->cohort_id)
+                    ->where('id', '!=', $record->id)
+                    ->where('waktu_mulai', '>=', $record->waktu_selesai)
+                    ->orderBy('waktu_mulai')
+                    ->get();
+
+                foreach ($subsequentSchedules as $subsequent) {
+                    if ($subsequent->unlock_at !== null && $subsequent->unlock_at->lt($record->waktu_selesai)) {
+                        $subsequent->updateQuietly(['unlock_at' => $subsequent->waktu_mulai]);
+                    }
+                }
+            }
+        }
+
+        return $record;
     }
 }
